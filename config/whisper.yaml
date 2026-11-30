@@ -1,11 +1,11 @@
 {
-  "isa": "rv64imafdcsuv_zicsr_zifencei",
+  "isa": "rv64imafdcsuv_zicsr_zifencei_zicntr",
 
   "cores": 1,
   "harts": 1,
   "core_hart_id_offset": 1,
 
-  "memap":
+  "memmap":
     {
       "size": "0x100000000",
       "page_size": 4096,
@@ -28,7 +28,6 @@
     },
 
   "enable_misaligned_data": "false",
-  "enable_performance_counters": "true",
   "perf_count_atomic_load_store": "true",
   "perf_count_fp_load_store": "true",
   "abi_names": "true",

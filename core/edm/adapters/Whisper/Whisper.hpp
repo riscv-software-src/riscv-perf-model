@@ -48,6 +48,11 @@ namespace olympia::edm
         uint64_t time_ = 0;
         std::map<unsigned, uint64_t> nextTag_;
         std::map<unsigned, uint64_t> nextPc_;
+        
+        // This is a per-hart storage of in-fliight instruction that either traps or 
+        // has changed the privilege. We need to wait for whisper to retire those instruction
+        // before olympia can run ahead, cause whisper does not change privilege on execute.
+        std::map<unsigned, uint64_t> barrierTag_;
     };
 
     EDMInterface* createWhisperAdapter(const std::string & config_file, const std::string & filename);

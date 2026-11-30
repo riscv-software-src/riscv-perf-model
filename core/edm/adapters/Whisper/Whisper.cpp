@@ -300,6 +300,11 @@ namespace olympia::edm
     InstructionInfo WhisperAdapter<URV>::step(CoreId core_id, HartId hart_id)
     {
         const unsigned ix = hartIx_(core_id, hart_id);
+        if (barrierTag_[ix] != 0)
+        {
+            // Stalling the fetch because we are not ready yet. 
+            return InstructionInfo{};
+        }
         const Addr vpc = peekNextPc(core_id, hart_id);
         return doStep_(ix, vpc, false);
     }
@@ -309,6 +314,10 @@ namespace olympia::edm
                                                             Addr override_pc)
     {
         const unsigned ix = hartIx_(core_id, hart_id);
+        if (barrierTag_[ix] != 0)
+        {
+            return InstructionInfo{};
+        }
         return doStep_(ix, override_pc, false);
     }
 
@@ -328,7 +337,7 @@ namespace olympia::edm
         WdRiscv::ExceptionCause cause = WdRiscv::ExceptionCause::NONE;
         uint64_t trapPc = 0;
 
-        if (!perfApi_->fetch(hartIx, fetchTime, currentTag, vpc, is_wrong_path, cause, trapPc))
+        if (!perfApi_->fetch(hartIx, fetchTime, currentTag, vpc, trap, cause, trapPc))
         {
             throw std::runtime_error("WhisperAdapter: PerfApi fetch failed for tag "
                                      + std::to_string(currentTag));
@@ -389,6 +398,11 @@ namespace olympia::edm
             {
                 nextPc_[hartIx] = trapPc;
             }
+
+            if (!info.isUndecodable() && (packet->trapped() || packet->isPrivileged()))
+            {
+                barrierTag_[hartIx] = currentTag;
+            }
         }
 
         info.setWrongPath(is_wrong_path);
@@ -400,6 +414,11 @@ namespace olympia::edm
     {
         const unsigned ix = hartIx_(core_id, hart_id);
         TT_PERF::RetireResult status = TT_PERF::RetireResult::Success;
+
+        if (barrierTag_[ix] != 0 && iss_uid >= barrierTag_[ix])
+        {
+            barrierTag_[ix] = 0;
+        }
 
         try
         {
@@ -483,6 +502,11 @@ namespace olympia::edm
 
         const uint64_t flushTag =
             (checkpoint.iss_uid != std::numeric_limits<uint64_t>::max()) ? checkpoint.iss_uid : 0;
+
+        if (barrierTag_[ix] != 0 && barrierTag_[ix] >= flushTag)
+        {
+            barrierTag_[ix] = 0;
+        }
 
         if (!perfApi_->flush(ix, time_++, flushTag))
         {

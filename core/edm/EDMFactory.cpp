@@ -9,10 +9,6 @@
 #include <dlfcn.h>
 #include <sys/stat.h>
 
-#ifdef PEGASUS_AVAILABLE
-#include "Pegasus.hpp"
-#endif
-
 namespace olympia::edm
 {
     std::map<std::string, EDMBackendFactory::BackendCreator> & EDMBackendFactory::getRegistry_()
@@ -118,17 +114,8 @@ namespace olympia::edm
     {
 
         static bool link = [](){
-        #ifdef PEGASUS_AVAILABLE
-            EDMBackendFactory::registerBackend("pegasus", [](const std::string & config_file,
-            const std::string& filename) {
-                return std::make_unique<PegasusAdapter>(config_file, filename);
-            });
-        #endif
-
-        #ifdef EDM_PLUGIN_DIR
         // The EDM_PLUGIN_DIR is set from the core/edm/CMakeLists.txt
-            EDMBackendFactory::loadPluginFromDir(EDM_PLUGIN_DIR);
-        #endif
+        EDMBackendFactory::loadPluginFromDir(EDM_PLUGIN_DIR);
 
 
         if (const char* env = std::getenv("EDM_PLUGIN_DIR"))

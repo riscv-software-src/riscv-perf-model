@@ -85,6 +85,11 @@ namespace olympia
                 ibuf_.emplace_back(inst_ptr);
             }
             else {
+		    // TODO: think of a better method of handling this. We are stalling the 
+		    // fetch unit so that it does not fetch unit the retire of the trap or mret, sret
+               if (!inst_generator_->isDone()) {
+                    ev_fetch_insts->schedule(1);
+                }
                 break;
             }
         }

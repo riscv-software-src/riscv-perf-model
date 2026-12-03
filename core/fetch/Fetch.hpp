@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <memory>
+#include <string>
 #include "sparta/ports/DataPort.hpp"
 #include "sparta/events/SingleCycleUniqueEvent.hpp"
 #include "sparta/simulation/Unit.hpp"
@@ -18,6 +20,7 @@
 #include "InstGroup.hpp"
 #include "FlushManager.hpp"
 #include "MemoryAccessInfo.hpp"
+#include "fetch/SimpleBranchPred.hpp"
 
 namespace olympia
 {
@@ -59,6 +62,14 @@ namespace olympia
             PARAMETER(uint32_t, fetch_buffer_size,     8, "Size of fetch buffer in blocks")
             PARAMETER(std::string, backend, "", "Name of the EDM Backend")
             PARAMETER(std::string, backend_config_file, "", "Path to the EDM config file")
+            PARAMETER(std::string, branch_predictor, "simple",
+                      "Branch predictor implementation to use: simple|enhanced")
+            PARAMETER(uint32_t, enhanced_btb_entries, 256,
+                      "Enhanced predictor BTB entry count (power-of-two, divisible by ways)")
+            PARAMETER(uint32_t, enhanced_btb_ways, 2,
+                      "Enhanced predictor BTB associativity (ways)")
+            PARAMETER(uint32_t, enhanced_bht_entries, 512,
+                      "Enhanced predictor BHT entry count (power-of-two)")
         };
 
         /**
@@ -115,6 +126,15 @@ namespace olympia
         std::string backend_;
         // EDM configuration file
         std::string backend_config_file_;
+        // Active branch predictor selected by fetch.params.branch_predictor.
+        using BranchPredictorIFType = BranchPredictor::BranchPredictorIF<
+            BranchPredictor::DefaultPrediction,
+            BranchPredictor::DefaultUpdate,
+            BranchPredictor::DefaultInput>;
+        std::unique_ptr<BranchPredictorIFType> branch_predictor_;
+
+        // Kept for logging/debug visibility (normalized to lowercase in ctor).
+        std::string branch_predictor_name_;
 
         // For traces with system instructions, skip them
         const bool skip_nonuser_mode_;
@@ -176,6 +196,9 @@ namespace olympia
 
         // Read instructions from the fetch buffer and send them to decode
         void sendInstructions_();
+
+        // Compare prediction with resolved trace outcome, then train predictor.
+        void evaluateBranchPrediction_(const InstGroupPtr &);
 
         // Receive flush from FlushManager
         void flushFetch_(const FlushManager::FlushingCriteria &);

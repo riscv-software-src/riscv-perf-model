@@ -2,6 +2,12 @@ cmake_minimum_required(VERSION 3.25)
 set (CMAKE_CXX_STANDARD 20)
 set (CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Use Boost's own BoostConfig.cmake instead of the removed FindBoost module
+set(CMAKE_POLICY_DEFAULT_CMP0167 NEW)
+if (POLICY CMP0167)
+  cmake_policy(SET CMP0167 NEW)
+endif()
+
 project(olympia CXX)
 
 ################################################################################
@@ -84,6 +90,11 @@ add_subdirectory (mavis SYSTEM)
 # Tell FSL to use the top mavis submodule, instead of fsl's submodule
 set(FSL_MAVIS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/mavis")
 add_subdirectory (fsl)
+
+# fsl only relaxes this for CXX_COMPILER_ID "Clang", which misses AppleClang
+if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  target_compile_options(fslinterp PRIVATE -Wno-error=unneeded-internal-declaration)
+endif()
 add_library(fsl_api_headers INTERFACE)
 add_library(FSL::api ALIAS fsl_api_headers)
 target_include_directories(fsl_api_headers SYSTEM INTERFACE "${PROJECT_SOURCE_DIR}/fsl")

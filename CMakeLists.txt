@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.19)
+cmake_minimum_required(VERSION 3.25)
 set (CMAKE_CXX_STANDARD 20)
 set (CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -59,6 +59,17 @@ add_definitions(-DOLYMPIA_VERSION=\"${OLYMPIA_VERSION}\")
 set(CMAKE_CXX_FLAGS_PROFILE   "-O3 -pg -g -ftime-trace")
 set(CMAKE_CXX_FLAGS_FASTDEBUG "-O3 -g")
 set(CMAKE_CXX_FLAGS_DEBUG     "-O0 -g -U_FORTIFY_SOURCE")
+
+option(EDM_ENABLED "Enable Execution Driven Mode" OFF)
+set(DEFAULT_BACKEND "" CACHE STRING "Default EDM Backend Name")
+
+if(EDM_ENABLED)
+  add_compile_definitions(EDM_ENABLED)
+
+  if(DEFAULT_BACKEND)
+    add_compile_definitions(DEFAULT_EDM_BACKEND="${DEFAULT_BACKEND}")
+  endif()
+endif()
 
 # Include directories
 include_directories (core mss sim)

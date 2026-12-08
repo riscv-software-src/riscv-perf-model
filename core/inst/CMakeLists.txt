@@ -5,6 +5,7 @@ add_library(core_inst STATIC
     InstArchInfo.cpp
     InstGroup.cpp
     InstGenerator.cpp
+    ../LoadStoreInstInfo.cpp
 )
 
 target_sources(core_inst PUBLIC

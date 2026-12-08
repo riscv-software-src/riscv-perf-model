@@ -37,3 +37,8 @@ add_subdirectory(lsu)
 
 target_include_directories(core_sim_engine PUBLIC "${CMAKE_CURRENT_BINARY_DIR}")
 add_dependencies(core_sim_engine git_version_target)
+
+if(EDM_ENABLED)
+  add_subdirectory(edm)
+  target_link_libraries(core_inst PUBLIC edm)
+endif()

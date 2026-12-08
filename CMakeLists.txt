@@ -37,13 +37,11 @@ include_directories(SYSTEM ${Boost_INCLUDE_DIRS})
 set (STF_LIB_BASE ${PROJECT_SOURCE_DIR}/stf_lib)
 set (DISABLE_STF_DOXYGEN ON)
 set (DISABLE_STF_TESTS ON)
+set (NO_STF_LTO True)
 
 if (CMAKE_BUILD_TYPE MATCHES "^[Rr]elease")
   set (FULL_LTO true)
 endif()
-include(${STF_LIB_BASE}/cmake/stf_linker_setup.cmake)
-setup_stf_linker(false)
-
 # Use ccache if installed
 find_program (CCACHE_PROGRAM ccache)
 if (CCACHE_PROGRAM)

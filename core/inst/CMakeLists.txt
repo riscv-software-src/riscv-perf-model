@@ -22,4 +22,7 @@ target_include_directories(core_inst PUBLIC
     $<INSTALL_INTERFACE:include>
 )
 
-target_link_libraries(core_inst PRIVATE mavis Boost::json ${STF_LINK_LIBS} PUBLIC core_utils core_memory)
+target_link_libraries(core_inst
+    PRIVATE Boost::json
+    PUBLIC stf mavis core_utils core_memory
+)

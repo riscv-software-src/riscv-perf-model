@@ -3,6 +3,28 @@ project (core)
 # Generate git version header at build time
 set(GIT_VERSION_FILE "${CMAKE_CURRENT_BINARY_DIR}/git_version.h")
 
+execute_process(
+    COMMAND git rev-parse --git-path HEAD
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    OUTPUT_VARIABLE GIT_HEAD_FILE
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    COMMAND_ERROR_IS_FATAL ANY
+)
+execute_process(
+    COMMAND git rev-parse --git-path index
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    OUTPUT_VARIABLE GIT_INDEX_FILE
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    COMMAND_ERROR_IS_FATAL ANY
+)
+
+if(NOT IS_ABSOLUTE "${GIT_HEAD_FILE}")
+    set(GIT_HEAD_FILE "${CMAKE_SOURCE_DIR}/${GIT_HEAD_FILE}")
+endif()
+if(NOT IS_ABSOLUTE "${GIT_INDEX_FILE}")
+    set(GIT_INDEX_FILE "${CMAKE_SOURCE_DIR}/${GIT_INDEX_FILE}")
+endif()
+
 add_custom_command(
     OUTPUT ${GIT_VERSION_FILE}
     COMMAND ${CMAKE_COMMAND}
@@ -10,8 +32,8 @@ add_custom_command(
         -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
         -P ${CMAKE_CURRENT_SOURCE_DIR}/GenerateGitVersion.cmake
     DEPENDS
-        ${CMAKE_SOURCE_DIR}/.git/HEAD
-        ${CMAKE_SOURCE_DIR}/.git/index
+        ${GIT_HEAD_FILE}
+        ${GIT_INDEX_FILE}
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Generating git version information"
     VERBATIM

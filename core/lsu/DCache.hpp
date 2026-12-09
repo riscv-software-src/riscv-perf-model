@@ -6,9 +6,9 @@
 #include "sparta/resources/Pipeline.hpp"
 #include "sparta/simulation/ParameterSet.hpp"
 #include "sparta/utils/LogUtils.hpp"
-#include "CacheFuncModel.hpp"
-#include "MemoryAccessInfo.hpp"
-#include "MSHREntryInfo.hpp"
+#include "memory/CacheFuncModel.hpp"
+#include "memory/MemoryAccessInfo.hpp"
+#include "memory/MSHREntryInfo.hpp"
 
 namespace olympia
 {

@@ -14,8 +14,8 @@
 #include "sparta/simulation/ParameterSet.hpp"
 #include "sparta/resources/Buffer.hpp"
 
-#include "CacheFuncModel.hpp"
-#include "MemoryAccessInfo.hpp"
+#include "memory/CacheFuncModel.hpp"
+#include "memory/MemoryAccessInfo.hpp"
 
 namespace olympia
 {

@@ -4,4 +4,4 @@ add_library(mss
   L2Cache.cpp
   MSS.cpp
   )
-target_link_libraries(mss PUBLIC instruction)
+target_link_libraries(mss PUBLIC core_memory core_cpu)

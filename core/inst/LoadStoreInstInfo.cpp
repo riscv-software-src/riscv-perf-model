@@ -1,6 +1,6 @@
-#include "LoadStoreInstInfo.hpp"
+#include "inst/LoadStoreInstInfo.hpp"
 
-#include "Inst.hpp"
+#include "inst/Inst.hpp"
 
 namespace olympia
 {

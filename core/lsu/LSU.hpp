@@ -15,11 +15,11 @@
 #include "sparta/utils/SpartaSharedPointer.hpp"
 #include "sparta/resources/Scoreboard.hpp"
 
-#include "InstFwd.hpp"
-#include "CoreTypes.hpp"
-#include "FlushManager.hpp"
-#include "MemoryAccessInfo.hpp"
-#include "LoadStoreInstInfo.hpp"
+#include "inst/InstFwd.hpp"
+#include "utils/CoreTypes.hpp"
+#include "cpu/FlushManager.hpp"
+#include "memory/MemoryAccessInfo.hpp"
+#include "inst/LoadStoreInstInfo.hpp"
 
 namespace olympia
 {

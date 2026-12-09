@@ -25,10 +25,10 @@
 #include "sparta/pevents/PeventCollector.hpp"
 #include "sparta/resources/Scoreboard.hpp"
 
-#include "CoreTypes.hpp"
-#include "Inst.hpp"
-#include "FlushManager.hpp"
-#include "InstGroup.hpp"
+#include "utils/CoreTypes.hpp"
+#include "inst/Inst.hpp"
+#include "cpu/FlushManager.hpp"
+#include "inst/InstGroup.hpp"
 
 namespace olympia
 {

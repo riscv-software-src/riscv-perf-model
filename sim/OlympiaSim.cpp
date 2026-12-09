@@ -9,8 +9,8 @@
 #include "sparta/utils/StringUtils.hpp"
 #include "sparta/kernel/SleeperThread.hpp"
 
-#include "CPUFactory.hpp"
-#include "SimulationConfiguration.hpp"
+#include "cpu/CPUFactory.hpp"
+#include "sim_engine/SimulationConfiguration.hpp"
 
 #include "OlympiaAllocators.hpp"
 

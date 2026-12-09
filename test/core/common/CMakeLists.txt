@@ -5,7 +5,7 @@ add_library(common_test
   SourceUnit.cpp
   )
 target_link_libraries(common_test PUBLIC
-  core instgen mavis SPARTA::sparta olympia_common olympia_options
+  core core_instgen mavis SPARTA::sparta olympia_common olympia_options
 )
 target_include_directories(common_test PUBLIC ${SIM_BASE})
 

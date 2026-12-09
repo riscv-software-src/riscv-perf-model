@@ -20,13 +20,13 @@
 #include "sparta/simulation/TreeNode.hpp"
 #include "sparta/simulation/ParameterSet.hpp"
 #include "sparta/simulation/ResourceFactory.hpp"
-#include "sparta/utils/SpartaTester.hpp"
 #include "sparta/statistics/Histogram.hpp"
 #include "sparta/statistics/BasicHistogram.hpp"
 #include "sparta/pevents/PeventCollector.hpp"
 #include "sparta/resources/Scoreboard.hpp"
 
 #include "utils/CoreTypes.hpp"
+#include "inst/Inst.hpp"
 #include "cpu/FlushManager.hpp"
 #include "inst/InstGroup.hpp"
 

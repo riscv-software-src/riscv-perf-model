@@ -2,8 +2,9 @@
 //! \file Decode.hpp
 #pragma once
 
-#include "inst/InstGroup.hpp"
+#include "utils/CoreTypes.hpp"
 #include "cpu/FlushManager.hpp"
+#include "inst/InstGroup.hpp"
 #include "decode/MavisUnit.hpp"
 
 #include "fsl_api/FieldExtractor.h"

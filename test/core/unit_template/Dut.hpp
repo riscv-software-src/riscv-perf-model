@@ -1,6 +1,7 @@
 #pragma once
 
 #include "cpu/FlushManager.hpp"
+#include "inst/Inst.hpp"
 #include "inst/InstGroup.hpp"
 
 #include "sparta/ports/DataPort.hpp"

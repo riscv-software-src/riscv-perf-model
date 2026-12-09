@@ -1,5 +1,6 @@
 add_library(core_memory STATIC
     MMU.cpp
+    MemoryAccessInfo.cpp
 )
 
 target_sources(core_memory PUBLIC

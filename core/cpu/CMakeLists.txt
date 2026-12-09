@@ -14,6 +14,7 @@ target_sources(core_cpu
         CPU.cpp
         CPUTopology.cpp
         CPUFactory.cpp
+        FlushManager.cpp
 )
 
 target_include_directories(core_cpu PUBLIC

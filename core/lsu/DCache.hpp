@@ -5,11 +5,8 @@
 #include "sparta/ports/SignalPort.hpp"
 #include "sparta/resources/Pipeline.hpp"
 #include "sparta/simulation/ParameterSet.hpp"
-#include "sparta/simulation/Unit.hpp"
 #include "sparta/utils/LogUtils.hpp"
 #include "memory/CacheFuncModel.hpp"
-#include "inst/Inst.hpp"
-#include "cache/TreePLRUReplacement.hpp"
 #include "memory/MemoryAccessInfo.hpp"
 #include "memory/MSHREntryInfo.hpp"
 

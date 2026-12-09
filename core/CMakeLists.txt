@@ -60,6 +60,24 @@ add_subdirectory(lsu)
 target_include_directories(core_sim_engine PUBLIC "${CMAKE_CURRENT_BINARY_DIR}")
 add_dependencies(core_sim_engine git_version_target)
 
+add_library(core INTERFACE)
+target_link_libraries(core INTERFACE
+  core_cpu
+  core_inst
+  core_memory
+  core_rob
+  core_preloader
+  core_utils
+  core_sim_engine
+  fetch
+  decode
+  rename
+  dispatch
+  execute
+  vector
+  lsu
+)
+
 if(EDM_ENABLED)
   add_subdirectory(edm)
   target_link_libraries(core_inst PUBLIC edm)

@@ -47,7 +47,6 @@ namespace olympia
         InstVector insts_;
     };
     extern sparta::SpartaSharedPointerAllocator<InstGroup> instgroup_allocator;
-    using InstGroupPtr = sparta::SpartaSharedPointer<InstGroup>;
 
     std::ostream & operator<<(std::ostream & os, const InstGroup & inst_grp);
     std::ostream & operator<<(std::ostream & os, const InstGroupPtr & inst_grp_ptr);

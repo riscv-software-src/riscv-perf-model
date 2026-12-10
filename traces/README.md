@@ -7,15 +7,12 @@
 1. [STF Inputs](#stf-inputs)
 1. [Instrumenting Source for Tracing](#instrumenting-source-for-tracing)
 1. [Generating Baremetal Traces](#generating-baremetal-traces)
-    1. [Build Spike-STF](#build-spike-stf)
+    1. [Build Pegasus](#build-pegasus)
+    1. [Building the Baremetal Dhrystone Elfs](#building-the-baremetal-dhrystone-elfs)
     1. [Generating the Baremetal Dhrystone Traces](#generating-the-baremetal-dhrystone-traces)
 1. [Generating Linux Traces](#generating-linux-traces)
     1. [Building the Linux Dhrystone Elfs](#building-the-linux-dhrystone-elfs)
-    1. [Building the Linux Collateral](#building-the-linux-collateral)
-    1. [Booting Linux on Spike-STF](#booting-linux-on-spike-stf)
-    1. [Updating the Root File System](#updating-the-root-file-system)
-    1. [Invoke Linux and Generate the Traces](#invoke-linux-and-generate-the-traces)
-    1. [Sample Session](#sample-session)
+    1. [Generating the Linux Dhrystone Traces](#generating-the-linux-dhrystone-traces)
 1. [Generating an STF Trace with Dromajo](#generating-an-stf-trace-with-dromajo)
     1. [Build an STF Capable Dromajo](#build-an-stf-capable-dromajo)
     1. [Instrument a Workload for Tracing](#instrument-a-workload-for-tracing)
@@ -34,12 +31,10 @@ Olympia.  STFs are typically created by a RISC-V functional model that
 has been instrumented to generate one.
 
 Two functional models which generate STFs are documented.
-[Spike-STF](https://github.com/condorcomputing/condor.riscv-isa-sim)
+[Pegasus](https://github.com/sparcians/pegasus)
  is the latest model, 
 [Dromajo](https://github.com/chipsalliance/dromajo) also generates
 STFs. 
-
-Spike-STF ISA suport is more recent. Spike-STF adds other features such as BBV generation. 
 
 Documentation for trace generation is provided for both functional models.
 
@@ -177,60 +172,45 @@ The `START_TRACE` and `STOP_TRACE` macros are defined in `traces/stf_trace_gen/t
 
 Instructions between the macros will be recorded in the trace output.
 
-Spike-STF supports other tracing modes. Both Dromajo and Spike-STF support 
+Pegasus supports other tracing modes. Both Dromajo and Pegasus support 
 the macro tracing mode.
 
 ---------------------------------------------------------
 ## Generating Baremetal Traces
 
-### Build Spike-STF
-The first step to generating an STF with Spike-STF is to clone and build
-the Spike-STF [repo](https://github.com/condorcomputing/condor.riscv-isa-sim).
+### Build Pegasus
+The first step to generating an STF with Pegasus is to clone and build
+the Pegasus [repo](https://github.com/sparcians/pegasus).
 
 This example uses the `riscv-perf-model/traces` directory as a working
 directory.
 
 The steps are: clone the repo, download and add the baremetal compiler to your
-path, and build/regress/install Spike-STF.
+path, and build/regress/install Pegasus.
 
 The compiler steps are optional if you have `riscv64-unknown-elf-gcc` in 
 your path.
 
 ```bash
 cd riscv-perf-model/traces
-git clone https://github.com/condorcomputing/condor.riscv-isa-sim.git --recurse-submodules
+git clone https://github.com/sparcians/pegasus.git --recurse-submodules
 
-cd condor.riscv-isa-sim
-bash scripts/download-bm-compiler.sh
-export PATH=`pwd`/riscv-embecosm-embedded-ubuntu2204-20250309/bin:$PATH
-which riscv64-unknown-elf-gcc       #verify compiler is in your path
+cd pegasus
+mkdir release
+cd release
+cmake .. -DCMAKE_BUILD_TYPE=Release
+make
+make pegasus_regress
+cmake --install . --prefix /path/to/pegasus/install/
 ```
-Exit the conda environment, if enabled, before compiling Spike-STF.
-```
-conda deactivate
-conda deactivate
+If sparta was NOT installed in the standand locations, the user can
+specify the path to sparta by setting
+`-DSPARTA_SEARCH_DIR=/path/to/sparta/install/` to `cmake`
 
-mkdir -p build install && cd build
-../configure --prefix=`pwd`/../install
-make -j$(nproc)
-make regress
-make install
-```
-
-The regress target executes the [riscv-tests](https://github.com/riscv-software-src/riscv-tests) test suite. Pass/fail is reported.
-
-The compiler is a prebuilt RISC-V cross compiler from [Embecosm](https://embecosm.com/).
-
-There is detailed information in the Spike-STF repo, 
-[README_FORK.mk](https://github.com/condorcomputing/condor.riscv-isa-sim/blob/spike_stf/README_FORK.md)  and [USAGE.md](https://github.com/condorcomputing/condor.riscv-isa-sim/blob/spike_stf/USAGE.md).
-
-### Generating the Baremetal Dhrystone Traces
-
-When Spike-STF is initially configured the dhrystone ELFs are created. If they need to be re-created:
-
+### Bulding the Baremetal Dhrystone Elfs
 ```bash
-cd riscv-perf-model/traces/condor.riscv-isa-sim
-make -C dhrystone
+cd pegasus/workloads/dhrystone
+make
 ```
 
 This creates 3 versions of the dhrystone elf with 3 different levels of 
@@ -238,19 +218,19 @@ optimization running 1000 iterations. The source code has been modified to
 add the trace macros and to allow simplified execution under baremetal with
 limited syscall support.
 
-A discussion of the 3 optimization levels is available in [USAGE.md](https://github.com/condorcomputing/condor.riscv-isa-sim/blob/spike_stf/USAGE.md#dhrystone-optimization-discussion).
-
+### Generating the Baremetal Dhrystone Traces
 Once the ELFs are built, traces are generated by:
-
 ```
-cd riscv-perf-model/traces/condor.riscv-isa-sim
-
-bash scripts/run-spike-stf.sh dhrystone/bin/dhrystone_opt1.1000.gcc.bare.riscv \
-                              dhrystone_opt1.zstf
-bash scripts/run-spike-stf.sh dhrystone/bin/dhrystone_opt2.1000.gcc.bare.riscv \
-                              dhrystone_opt2.zstf
-bash scripts/run-spike-stf.sh dhrystone/bin/dhrystone_opt3.1000.gcc.bare.riscv \
-                              dhrystone_opt3.zstf
+cd riscv-perf-model/traces/pegasus
+/path/to/pegasus/install/bin/run_pegasus.sh -p top.core0.hart0.params.stf_filename dhrystone_opt1.zstf \
+                                            -p top.core0.hart0.params.stf_trace_points true \
+                                            dhrystone/bin/dhrystone_opt1.1000.gcc.bare.riscv
+/path/to/pegasus/install/bin/run_pegasus.sh -p top.core0.hart0.params.stf_filename dhrystone_opt2.zstf \
+                                            -p top.core0.hart0.params.stf_trace_points true \
+                                            dhrystone/bin/dhrystone_opt2.1000.gcc.bare.riscv
+/path/to/pegasus/install/bin/run_pegasus.sh -p top.core0.hart0.params.stf_filename dhrystone_opt3.zstf \
+                                            -p top.core0.hart0.params.stf_trace_points true \
+                                            dhrystone/bin/dhrystone_opt3.1000.gcc.bare.riscv
 ```
 
 The compressed trace outputs can then be run on olympia by
@@ -258,156 +238,48 @@ The compressed trace outputs can then be run on olympia by
 ```
 <cd to the directory containing olympia>
 
-./olympia ../traces/condor.riscv-isa-sim/trace_out/dhrystone_opt1.zstf
-./olympia ../traces/condor.riscv-isa-sim/trace_out/dhrystone_opt2.zstf
-./olympia ../traces/condor.riscv-isa-sim/trace_out/dhrystone_opt3.zstf
+./olympia ../traces/pegasus/dhrystone_opt1_1.zstf
+./olympia ../traces/pegasus/dhrystone_opt2_1.zstf
+./olympia ../traces/pegasus/dhrystone_opt3_1.zstf
 ```
+
 ## Generating Linux Traces
 
 ### Building the Linux Dhrystone Elfs
-
 In order to compile applications for linux, you must have riscv64-unknown-linux-gnu-gcc in your path.
 
-```
-cd riscv-perf-model/traces/condor.riscv-isa-sim
-bash scripts/download-lnx-compiler.sh
-export PATH=`pwd`/riscv64-embecosm-linux-gcc-ubuntu2204-20240407/bin:$PATH
-```
-
 To build the linux version of the Dhrystone benchmarks:
-```
-cd riscv-perf-model/traces/condor.riscv-isa-sim
-make -C dhrystone bin-linux
-```
-
-Directory dhrystone/bin will contain:
-```
-dhrystone/bin/dhrystone_opt1.1000.gcc.linux.riscv
-dhrystone/bin/dhrystone_opt2.1000.gcc.linux.riscv
-dhrystone/bin/dhrystone_opt3.1000.gcc.linux.riscv
-```
-
-### Building the Linux Collateral
-
-In order to generate linux based traces a linux environment is required as well as a linux cross compiler in your path. See above for the compiler.
-
-A linux environment consists of a bootloader, the linux kernel and a 
-root file system.
-
-The process to clone and build these components is contained in a script.
-This is a lengthy process.
-
 ```bash
-cd riscv-perf-model/traces/condor.riscv-isa-sim
-bash scripts/build-linux-collateral.sh
+cd pegasus/workloads/dhrystone
+makei linux
 ```
 
-Once complete, the directory `riscv-perf-model/traces/condor.riscv-isa-sim/riscv-linux` will contain the files necessary to boot linux.
+### Generating the Linux Dhrystone Traces
+Once the ELFs are built, traces are generated by:
 ```
-fw_jump.elf
-rootfs.cpio
-Image
+cd riscv-perf-model/traces/pegasus
+/path/to/pegasus/install/bin/run_pegasus.sh -p top.core0.hart0.params.stf_filename dhrystone_linux_opt1.zstf \
+                                            -p top.core0.hart0.params.stf_trace_points true \
+                                            --reg "core0.hart0.sp 0x0000003ffffff000" \
+                                            --reg "core0.hart0.gp 0x77000" \
+                                            --reg "core0.hart0.tp 0x7d000" \
+                                            -p top.extension.sim.enable_syscall_emulation true \
+                                            dhrystone/bin/dhrystone_opt1.1000.gcc.linux.riscv
+/path/to/pegasus/install/bin/run_pegasus.sh -p top.core0.hart0.params.stf_filename dhrystone_linux_opt2.zstf \
+                                            -p top.core0.hart0.params.stf_trace_points true \
+                                            --reg "core0.hart0.sp 0x0000003ffffff000" \
+                                            --reg "core0.hart0.gp 0x77000" \
+                                            --reg "core0.hart0.tp 0x7d000" \
+                                            -p top.extension.sim.enable_syscall_emulation true \
+                                            dhrystone/bin/dhrystone_opt2.1000.gcc.linux.riscv
+/path/to/pegasus/install/bin/run_pegasus.sh -p top.core0.hart0.params.stf_filename dhrystone_linux_opt3.zstf \
+                                            -p top.core0.hart0.params.stf_trace_points true \
+                                            --reg "core0.hart0.sp 0x0000003ffffff000" \
+                                            --reg "core0.hart0.gp 0x77000" \
+                                            --reg "core0.hart0.tp 0x7d000" \
+                                            -p top.extension.sim.enable_syscall_emulation true \
+                                            dhrystone/bin/dhrystone_opt3.1000.gcc.linux.riscv
 ```
-
-### Booting Linux on Spike-STF
-With the linux components built, boot linux using the helper script:
-```
-cd riscv-perf-model/traces/condor.riscv-isa-sim
-bash scripts/boot-linux.sh
-```
-The credentials are root/root.
-
-Hitting control-c a few times will exit the simulator. Depending on what is
-running under linux it is sometimes necessary to kill the spike PID.
-
-### Updating the Root File System
-To trace applications under linux it is necessary to add them to the root
-file system. This makes them available from the spike/linux console.
-
-In this example the 3 versions of dhrystone linux are built into the root
-file system.
-
-This script builds the `dhrystone_optN.1000.gcc.linux.riscv` elfs, adds them to
-the buildroot source tree, rebuilds rootfs, and copies the image to riscv-linux
-for use in the next section.
-
-```
-cd riscv-perf-model/traces/condor.riscv-isa-sim
-bash scripts/build-trace-rootfs.sh
-```
-
-This script performs basic checking, and copies the dhrystone linux ELFS to 
-a location in the buildroot tree.
-
-```
-${BUILDROOT}/output/target/root/trace_elfs
-```
-
-This location ensures access to the elfs once the root file system has been recompiled and linux has been booted.
-
-### Invoke Linux and Generate the Traces
-
-
-Once the new rootfs is built we boot linux on spike with tracing enabled from the
-command line. We use the boot-linux.sh script with two additional
-arguments. The first specifes the new rootfs and the second specifies the path
-for the STF trace output.
-
-```
-cd riscv-perf-model/traces/condor.riscv-isa-sim
-bash scripts/boot-linux.sh --rootfs ./riscv-linux/trace_rootfs.cpio \
-                           --trace ./trace_out/linux_trace.zstf
-```
-Once linux boots, enter the root/root credentials, then from the ash shell
-cd to `trace_elfs and run the dhrystone_opt3.1000.gcc.bare.riscv.zstf
-
-### Sample Session
-
-A sample session: 
-
-```
-Welcome to Buildroot
-buildroot login: root
-root
-Password: root
-
-# cd trace_elfs
-cd trace_elfs
-# ls
-ls
-dhrystone_opt1.1000.gcc.linux.riscv  dhrystone_opt3.1000.gcc.linux.riscv
-dhrystone_opt2.1000.gcc.linux.riscv
-# ./dhrystone_opt3.1000.gcc.linux.riscv
-
-...snip...
--I: traced 241546 instructions
-...snip...
-Str_2_Loc:           DHRYSTONE PROGRAM, 2'ND STRING
-        should be:   DHRYSTONE PROGRAM, 2'ND STRING
-
-Measured time too small to obtain meaningful results
-Please increase number of runs
-
-# <control-c>
-# ^C(spike) quit
-```
-
-Once you have exited spike and are returned to the main o/s, the trace_out
-directory will hold the trace file.
-```
--rw-r--r-- 1 random agroup 12097 Jan 1 00:00 linux_trace.zstf
-```
-
-Note _any_ trace-enabled ELF you run while in spike linux will be added to the
-same trace file.
-
-This is useful in cases.
-
-For other use cases, check the USAGE.md file in the Spike-STF repo for
-instructions on how to use initd to automate linux based trace generation.
-
-See [Automating Linux Tracing with INIT.d](https://github.com/condorcomputing/condor.riscv-isa-sim/blob/spike_stf/USAGE.md#automating-linux-tracing-with-initd)
-
 
 -----------------------------------------------------
 ### Generating an STF Trace with Dromajo

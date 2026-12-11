@@ -203,8 +203,8 @@ make
 make pegasus_regress
 cmake --install . --prefix /path/to/pegasus/install/
 ```
-If sparta was NOT installed in the standand locations, the user can
-specify the path to sparta by setting
+If Sparta was NOT installed in the standard locations, the user can
+specify the path to Sparta by setting
 `-DSPARTA_SEARCH_DIR=/path/to/sparta/install/` to `cmake`
 
 ### Bulding the Baremetal Dhrystone Elfs
@@ -251,7 +251,7 @@ In order to compile applications for linux, you must have riscv64-unknown-linux-
 To build the linux version of the Dhrystone benchmarks:
 ```bash
 cd pegasus/workloads/dhrystone
-makei linux
+make linux
 ```
 
 ### Generating the Linux Dhrystone Traces

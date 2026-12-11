@@ -469,7 +469,7 @@ namespace olympia_mss
 
     // Append L2Cache request queue for reqs from DCache
     void L2Cache::appendDCacheReqQueue_(const olympia::MemoryAccessInfoPtr& memory_access_info_ptr) {
-        sparta_assert(dcache_req_queue_.size() <= dcache_req_queue_size_ ,"DCache request queue overflows!");
+        sparta_assert(dcache_req_queue_.size() < dcache_req_queue_size_ ,"DCache request queue overflows!");
 
         // Push new requests from back
         dcache_req_queue_.emplace_back(memory_access_info_ptr);
@@ -478,7 +478,7 @@ namespace olympia_mss
 
     // Append L2Cache request queue for reqs from ICache
     void L2Cache::appendICacheReqQueue_(const olympia::MemoryAccessInfoPtr& memory_access_info_ptr) {
-        sparta_assert(icache_req_queue_.size() <= icache_req_queue_size_ ,"ICache request queue overflows!");
+        sparta_assert(icache_req_queue_.size() < icache_req_queue_size_ ,"ICache request queue overflows!");
 
         // Push new requests from back
         icache_req_queue_.emplace_back(memory_access_info_ptr);
@@ -487,7 +487,7 @@ namespace olympia_mss
 
     // Append BIU resp queue
     void L2Cache::appendBIURespQueue_(const olympia::MemoryAccessInfoPtr& memory_access_info_ptr) {
-        sparta_assert(biu_resp_queue_.size() <= biu_resp_queue_size_ ,"BIU resp queue overflows!");
+        sparta_assert(biu_resp_queue_.size() < biu_resp_queue_size_ ,"BIU resp queue overflows!");
 
         // Push new requests from back
         biu_resp_queue_.emplace_back(memory_access_info_ptr);
@@ -497,7 +497,7 @@ namespace olympia_mss
 
     // Append DCache resp queue
     void L2Cache::appendDCacheRespQueue_(const olympia::MemoryAccessInfoPtr& memory_access_info_ptr) {
-        sparta_assert(dcache_resp_queue_.size() <= dcache_resp_queue_size_ ,"DCache resp queue overflows!");
+        sparta_assert(dcache_resp_queue_.size() < dcache_resp_queue_size_ ,"DCache resp queue overflows!");
 
         // Push new resp to the dcache_resp_queue_
         dcache_resp_queue_.emplace_back(memory_access_info_ptr);
@@ -508,7 +508,7 @@ namespace olympia_mss
 
     // Append ICache resp queue
     void L2Cache::appendICacheRespQueue_(const olympia::MemoryAccessInfoPtr& memory_access_info_ptr) {
-        sparta_assert(icache_resp_queue_.size() <= icache_resp_queue_size_ ,"ICache resp queue overflows!");
+        sparta_assert(icache_resp_queue_.size() < icache_resp_queue_size_ ,"ICache resp queue overflows!");
 
         // Push new resp to the icache_resp_queue_
         icache_resp_queue_.emplace_back(memory_access_info_ptr);
@@ -519,7 +519,7 @@ namespace olympia_mss
 
     // Append BIU req queue
     void L2Cache::appendBIUReqQueue_(const olympia::MemoryAccessInfoPtr& memory_access_info_ptr) {
-        sparta_assert(biu_req_queue_.size() <= biu_req_queue_size_ ,"BIU req queue overflows!");
+        sparta_assert(biu_req_queue_.size() < biu_req_queue_size_ ,"BIU req queue overflows!");
 
         // Push new request to the biu_req_queue_ if biu credits are available with the L2Cache
         biu_req_queue_.emplace_back(memory_access_info_ptr);

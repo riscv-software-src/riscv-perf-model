@@ -297,7 +297,7 @@ namespace olympia
     // MSHR Entry allocation in case of miss
     void DCache::allocateMSHREntry_(const MemoryAccessInfoPtr & mem_access_info_ptr)
     {
-        sparta_assert(mshr_file_.size() <= num_mshr_entries_, "Appending mshr causes overflows!");
+        sparta_assert(mshr_file_.size() < num_mshr_entries_, "Appending mshr causes overflows!");
 
         MSHREntryInfoPtr mshr_entry = sparta::allocate_sparta_shared_pointer<MSHREntryInfo>(
             mshr_entry_allocator_, cache_line_size_, getClock());

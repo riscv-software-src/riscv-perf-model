@@ -381,3 +381,44 @@ top.cpu.core0.rename.scoreboards:
       ["iq3_fpu",   1,         1,         1,          1,        1,         1],
       ["iq4_br",    1,         1,         1,          1,        1,         1]]
 ```
+
+### DRAM Modeling with Ramulator2
+By default the memory subsystem (MSS) answers every request after a fixed
+`mss_latency` cycles. Olympia can instead model DRAM with
+[Ramulator2](https://github.com/CMU-SAFARI/ramulator2), which models row
+hits/misses/conflicts, bank timing and refresh.
+
+Ramulator2 is optional and is downloaded at configure time:
+```
+mkdir build-ram; cd build-ram
+cmake .. -DCMAKE_BUILD_TYPE=Release -DRAMULATOR2_ENABLED=ON
+make -j4 olympia
+```
+
+Select the backend at run time (the same binary still runs `fixed`):
+```
+./olympia ../traces/dhry_riscv.zstf \
+   -p top.cpu.core0.mss.params.dram_backend ramulator2 \
+   -p top.cpu.core0.mss.params.ramulator_config ../mss/ramulator2/ddr4_2400.yaml
+```
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `dram_backend` | `fixed` | `fixed` (use `mss_latency`) or `ramulator2` |
+| `ramulator_config` | | Path to a Ramulator2 YAML config (required for `ramulator2`) |
+| `core_freq_mhz` | `2000` | Core frequency, used to convert DRAM cycles to core cycles |
+
+Ramulator2 statistics (row hits/misses/conflicts, read latency, ...) are
+printed at the end of the run.
+
+`mss/ramulator2/ddr4_2400.yaml` (DDR4-2400R, 8Gb x8, 1 rank) is generated from
+`mss/ramulator2/ddr4_2400.py`. To model a different memory, edit or copy the
+`.py` file and regenerate the YAML with Ramulator2's Python package:
+```
+PYTHONPATH=<ramulator2>/python python3 -m ramulator export \
+   mss/ramulator2/ddr4_2400.py -o mss/ramulator2/ddr4_2400.yaml
+```
+The config must use the `External` frontend, since Olympia drives Ramulator2.
+
+Current limitations: the BIU keeps a single request in flight, and all DRAM
+requests are reads (the L2 does not issue writebacks).

@@ -78,6 +78,8 @@ if(EDM_ENABLED)
   endif()
 endif()
 
+option(RAMULATOR2_ENABLED "Build the Ramulator2 DRAM backend for the MSS" OFF)
+
 # Mavis
 add_subdirectory (mavis SYSTEM)
 

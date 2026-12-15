@@ -1,7 +1,7 @@
 // <IssueQueue.cpp> -*- C++ -*-
 
 #include "execute/IssueQueue.hpp"
-#include "CoreUtils.hpp"
+#include "utils/CoreUtils.hpp"
 #include "sparta/events/StartupEvent.hpp"
 
 namespace olympia
@@ -271,7 +271,7 @@ namespace olympia
     // Append instruction into issue queue
     void IssueQueue::appendIssueQueue_(const InstPtr & inst_ptr)
     {
-        sparta_assert(issue_queue_.size() <= scheduler_size_,
+        sparta_assert(issue_queue_.size() < scheduler_size_,
                       "Appending issue queue causes overflows!");
 
         issue_queue_.emplace_back(inst_ptr);

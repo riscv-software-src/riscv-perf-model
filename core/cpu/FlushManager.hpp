@@ -16,7 +16,7 @@
 #include "sparta/utils/LogUtils.hpp"
 #include "sparta/utils/ValidValue.hpp"
 
-#include "InstFwd.hpp"
+#include "inst/InstFwd.hpp"
 
 namespace olympia
 {

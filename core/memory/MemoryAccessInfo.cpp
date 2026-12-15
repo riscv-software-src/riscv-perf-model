@@ -1,6 +1,6 @@
-#include "MemoryAccessInfo.hpp"
+#include "memory/MemoryAccessInfo.hpp"
 
-#include "Inst.hpp"
+#include "inst/Inst.hpp"
 
 namespace olympia
 {

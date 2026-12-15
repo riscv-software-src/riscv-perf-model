@@ -95,10 +95,14 @@ target_include_directories(stf SYSTEM PUBLIC ${STF_LIB_BASE})
 # The Core and MSS
 add_subdirectory (core)
 add_subdirectory (mss)
-target_link_libraries(core PUBLIC mss)
+target_link_libraries(core INTERFACE mss)
 
 # Apply the common project settings to Olympia targets only.
-foreach(target core instruction instgen fetch decode rename dispatch execute vector lsu mss)
+foreach(target core core_utils)
+  target_link_libraries(${target} INTERFACE olympia_common olympia_options)
+endforeach()
+
+foreach(target core_cpu core_inst core_instgen core_memory core_rob core_preloader core_sim_engine fetch decode rename dispatch execute vector lsu mss)
   target_link_libraries(${target} PUBLIC olympia_common olympia_options)
 endforeach()
 
@@ -113,12 +117,14 @@ add_executable(olympia
 target_link_libraries(olympia PRIVATE core olympia_common olympia_options)
 
 if (CMAKE_BUILD_TYPE MATCHES "^[Rr]elease")
-  target_compile_options (core    PUBLIC -flto)
-  target_compile_options (mss     PUBLIC -flto)
+  foreach(target core_cpu core_memory core_rob core_preloader core_sim_engine mss)
+    target_compile_options(${target} PUBLIC -flto)
+    target_link_options   (${target} PUBLIC -flto)
+  endforeach()
+  target_compile_options (core    INTERFACE -flto)
+  target_link_options    (core    INTERFACE -flto)
   target_compile_options (olympia PUBLIC -flto)
   target_link_options    (olympia PUBLIC -flto)
-  target_link_options ( core PUBLIC -flto)
-  target_link_options ( mss PUBLIC -flto)
 endif()
 
 # Create a few links like reports and arch directories

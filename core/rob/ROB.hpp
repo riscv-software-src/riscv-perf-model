@@ -14,10 +14,10 @@
 #include "sparta/statistics/StatisticDef.hpp"
 #include "sparta/statistics/StatisticInstance.hpp"
 
-#include "CoreTypes.hpp"
-#include "Inst.hpp"
-#include "InstGroup.hpp"
-#include "FlushManager.hpp"
+#include "utils/CoreTypes.hpp"
+#include "inst/Inst.hpp"
+#include "inst/InstGroup.hpp"
+#include "cpu/FlushManager.hpp"
 
 namespace olympia
 {

@@ -1,7 +1,7 @@
 // <IssueQueue.cpp> -*- C++ -*-
 
 #include "execute/IssueQueue.hpp"
-#include "CoreUtils.hpp"
+#include "utils/CoreUtils.hpp"
 #include "sparta/events/StartupEvent.hpp"
 
 namespace olympia

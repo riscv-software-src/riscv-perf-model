@@ -1,6 +1,6 @@
-#include "FlushManager.hpp"
+#include "cpu/FlushManager.hpp"
 
-#include "Inst.hpp"
+#include "inst/Inst.hpp"
 
 namespace olympia
 {

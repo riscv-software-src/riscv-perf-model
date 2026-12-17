@@ -12,6 +12,8 @@
 #include "sparta/utils/SpartaSharedPointer.hpp"
 #include "sparta/utils/SpartaSharedPointerAllocator.hpp"
 #include "inst/InstFwd.hpp"
+#include "Inst.hpp"
+#include "InstGroup.hpp"
 
 namespace olympia
 {

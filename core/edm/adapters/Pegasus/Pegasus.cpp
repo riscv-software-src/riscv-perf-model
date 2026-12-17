@@ -4,9 +4,9 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <stdexcept>
 #include "pegasus/cosim/PegasusCoSim.hpp"
 #include "pegasus/cosim/EventAccessor.hpp"
-#include "edm/EDMFactory.hpp"
 #include <sparta/utils/SpartaAssert.hpp>
 #include <yaml-cpp/yaml.h>
 
@@ -17,7 +17,8 @@ namespace olympia::edm
     {
         if (config_file.empty())
         {
-            throw;
+            throw std::invalid_argument(
+                "PegasusAdapter: no backend config file given (expected a pegasus yaml)");
         }
 
         YAML::Node config = YAML::LoadFile(config_file);

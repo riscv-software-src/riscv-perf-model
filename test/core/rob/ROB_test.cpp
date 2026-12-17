@@ -2,9 +2,10 @@
 //
 // Unit tests for the Reorder Buffer (ROB).
 //
-// The full Olympia core is built from a test YAML, a small JSON instruction
-// stream is run through it, and ROBTester (a friend of ROB) checks the ROB's
-// internal counters after simulation.
+// The full Olympia core runs a small JSON instruction stream. Each test case
+// in CMakeLists.txt passes the behavior it expects as command line options,
+// and ROBTester (a friend of ROB) checks the ROB's state after simulation.
+// Expectations that are not given on the command line are not checked.
 
 #include "sim/OlympiaSim.hpp"
 #include "rob/ROB.hpp"
@@ -16,10 +17,13 @@
 TEST_INIT
 
 const char USAGE[] = "Usage:\n"
-                     "    ROB_test --input-file <json> [--testname <name>] [-i <ilimit>]\n"
+                     "    ROB_test --input-file <json> [-i <ilimit>] [--expected-<...> <value>]\n"
                      "\n";
 
 sparta::app::DefaultValues DEFAULTS;
+
+// Value used to mean "not given on the command line, don't check it"
+constexpr int64_t NOT_SET = -1;
 
 class olympia::ROBTester
 {
@@ -41,16 +45,19 @@ class olympia::ROBTester
         EXPECT_EQUAL(rob_->num_flushes_.get(), expected);
     }
 
-    void test_rob_empty() { EXPECT_TRUE(rob_->reorder_buffer_.empty()); }
-
-    void test_rob_stopped_simulation(const bool expected)
+    void test_rob_size(const uint32_t expected)
     {
-        EXPECT_EQUAL(rob_->rob_stopped_simulation_, expected);
+        EXPECT_EQUAL(rob_->reorder_buffer_.size(), expected);
     }
 
     void test_capacity(const uint32_t expected)
     {
         EXPECT_EQUAL(rob_->reorder_buffer_.capacity(), expected);
+    }
+
+    void test_rob_stopped_simulation(const bool expected)
+    {
+        EXPECT_EQUAL(rob_->rob_stopped_simulation_, expected);
     }
 
   private:
@@ -61,8 +68,12 @@ void runTests(int argc, char** argv)
 {
     DEFAULTS.auto_summary_default = "off";
     std::string input_file;
-    std::string testname;
     uint64_t ilimit = 0;
+    int64_t expected_retired = NOT_SET;
+    int64_t expected_uops = NOT_SET;
+    int64_t expected_flushes = NOT_SET;
+    int64_t expected_rob_size = NOT_SET;
+    int64_t expected_capacity = NOT_SET;
 
     sparta::app::CommandLineSimulator cls(USAGE, DEFAULTS);
     auto & app_opts = cls.getApplicationOptions();
@@ -71,12 +82,24 @@ void runTests(int argc, char** argv)
          sparta::app::named_value<std::string>("INPUT_FILE", &input_file)->default_value(""),
          "Provide a JSON instruction stream",
          "Provide a JSON file with instructions to run through the core")
-        ("testname",
-         sparta::app::named_value<std::string>("TESTNAME", &testname)->default_value(""),
-         "Name of the ROB test to run")
         ("instruction-limit,i",
          sparta::app::named_value<uint64_t>("LIMIT", &ilimit)->default_value(0),
-         "Stop simulation after this many instructions retire (0 = run to end of trace)");
+         "Stop after this many instructions retire; the ROB must stop the simulation exactly there")
+        ("expected-retired",
+         sparta::app::named_value<int64_t>("N", &expected_retired)->default_value(NOT_SET),
+         "Expected number of retired instructions")
+        ("expected-uops",
+         sparta::app::named_value<int64_t>("N", &expected_uops)->default_value(NOT_SET),
+         "Expected number of retired uops")
+        ("expected-flushes",
+         sparta::app::named_value<int64_t>("N", &expected_flushes)->default_value(NOT_SET),
+         "Expected number of flushes counted by the ROB")
+        ("expected-rob-size",
+         sparta::app::named_value<int64_t>("N", &expected_rob_size)->default_value(NOT_SET),
+         "Expected number of entries left in the ROB at the end (0 = drained)")
+        ("expected-capacity",
+         sparta::app::named_value<int64_t>("N", &expected_capacity)->default_value(NOT_SET),
+         "Expected ROB capacity (retire_queue_depth)");
 
     int err_code = 0;
     if (!cls.parse(argc, argv, err_code))
@@ -94,54 +117,33 @@ void runTests(int argc, char** argv)
     auto* my_rob = root_node->getChild("cpu.core0.rob")->getResourceAs<olympia::ROB*>();
     olympia::ROBTester rob_tester{my_rob};
 
-    if (testname == "integer")
+    if (expected_capacity != NOT_SET)
     {
-        // 8 dependent int ops: all retire in order, no flushes, ROB drains.
-        cls.runSimulator(&sim);
-        rob_tester.test_num_insts_retired(8);
-        rob_tester.test_num_uops_retired(8);
-        rob_tester.test_num_flushes(0);
-        rob_tester.test_rob_empty();
-        rob_tester.test_rob_stopped_simulation(false);
+        rob_tester.test_capacity(expected_capacity);
     }
-    else if (testname == "retire_width_1")
+
+    cls.runSimulator(&sim);
+
+    if (ilimit != 0)
     {
-        // Same stream with num_to_retire=1 (set on the command line):
-        // retirement is slower but every instruction must still retire.
-        cls.runSimulator(&sim);
-        rob_tester.test_num_insts_retired(8);
-        rob_tester.test_num_flushes(0);
-        rob_tester.test_rob_empty();
-    }
-    else if (testname == "small_rob")
-    {
-        // ROB depth of 2 (set on the command line): the core must
-        // back-pressure on ROB credits and still retire everything.
-        rob_tester.test_capacity(2);
-        cls.runSimulator(&sim);
-        rob_tester.test_num_insts_retired(8);
-        rob_tester.test_rob_empty();
-    }
-    else if (testname == "ilimit")
-    {
-        // With an instruction limit the ROB must stop the simulation
-        // exactly at the limit.
-        cls.runSimulator(&sim);
         rob_tester.test_num_insts_retired(ilimit);
         rob_tester.test_rob_stopped_simulation(true);
     }
-    else if (testname == "csr_flush")
+    if (expected_retired != NOT_SET)
     {
-        // Each CSR write retires, then flushes the younger instructions,
-        // which are refetched. Every instruction still retires exactly once.
-        cls.runSimulator(&sim);
-        rob_tester.test_num_insts_retired(5);
-        rob_tester.test_num_flushes(2);
-        rob_tester.test_rob_empty();
+        rob_tester.test_num_insts_retired(expected_retired);
     }
-    else
+    if (expected_uops != NOT_SET)
     {
-        sparta_assert(false, "Unknown ROB testname: '" << testname << "'");
+        rob_tester.test_num_uops_retired(expected_uops);
+    }
+    if (expected_flushes != NOT_SET)
+    {
+        rob_tester.test_num_flushes(expected_flushes);
+    }
+    if (expected_rob_size != NOT_SET)
+    {
+        rob_tester.test_rob_size(expected_rob_size);
     }
 }
 

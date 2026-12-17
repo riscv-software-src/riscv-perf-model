@@ -23,6 +23,7 @@ add_custom_command(TARGET regress          POST_BUILD COMMAND ctest -E ${VALGRIN
 add_custom_command(TARGET regress_valgrind POST_BUILD COMMAND ctest -R ${VALGRIND_TEST_PREFIX} -D ExperimentalMemCheck -j${NUM_CORES})
 
 # Now the tests...
+add_subdirectory(reports)
 add_subdirectory(sim)
 add_subdirectory(core/common)
 add_subdirectory(core/dispatch)

@@ -243,7 +243,10 @@ cat reports/core_timeseries.def
    --report-yaml-replacements           \
        OUT_BASE my_report               \
        TS_PERIOD 10K
-python3 ./reports/plot_ts.y my_report_time_series_all.csv
+python3 ./reports/plot_ts.py my_report_time_series_all.csv
+
+# Focus on a range of retired instructions
+python3 ./reports/plot_ts.py my_report_time_series_all.csv --xlim 100000 500000
 ```
 
 ### Experimenting with Architectures

@@ -104,6 +104,11 @@ namespace olympia
         {
             ILOG("DL1 DCache MISS: phyAddr=0x" << std::hex << phyAddr);
             dl1_cache_misses_++;
+
+            if (inst_ptr->isStoreInst())
+            {
+                ++dl1_store_tag_misses_;
+            }
         }
 
         return cache_hit;
@@ -133,27 +138,36 @@ namespace olympia
         }
 
         // Check MSHR Entries for address match
+        const uint64_t block_addr = getBlockAddr(mem_access_info_ptr);
         const auto & mshr_itb = mem_access_info_ptr->getMSHRInfoIterator();
 
-        if (!mshr_itb.isValid() && mshr_file_.numFree() == 0)
+        if (mshr_itb.isValid())
         {
+            // This request already owns an MSHR entry: the LSU is replaying it
+            ++dl1_mshr_reaccess_misses_;
+        }
+        else if (mshr_file_.numFree() == 0)
+        {
+            ++dl1_mshr_full_rejects_;
             // Should be Nack but miss should work for now
             mem_access_info_ptr->setCacheState(MemoryAccessInfo::CacheState::MISS);
             out_lsu_lookup_ack_.send(mem_access_info_ptr);
             return;
         }
-
-        if (!mshr_itb.isValid())
+        else
         {
-            if (!mem_access_info_ptr->getMSHRInfoIterator().isValid())
+            // Would a line-based MSHR have merged this into an existing entry?
+            if (blockHasMSHR_(block_addr))
             {
-                ILOG("Creating new MSHR Entry " << mem_access_info_ptr);
-                allocateMSHREntry_(mem_access_info_ptr);
+                ++dl1_mshr_would_merge_;
             }
+            ++dl1_mshr_allocations_;
+            ILOG("Creating new MSHR Entry " << mem_access_info_ptr);
+            allocateMSHREntry_(mem_access_info_ptr);
         }
 
+
         const auto & mshr_it = mem_access_info_ptr->getMSHRInfoIterator();
-        const uint64_t block_addr = getBlockAddr(mem_access_info_ptr);
         const bool data_arrived = (*mshr_it)->isDataArrived();
         const bool is_store_inst = mem_access_info_ptr->getInstPtr()->isStoreInst();
 
@@ -218,6 +232,29 @@ namespace olympia
             }
         }
         out_lsu_lookup_ack_.send(mem_access_info_ptr);
+    }
+
+
+    bool DCache::blockHasMSHR_(uint64_t block_addr) const
+    {
+        for (auto it = mshr_file_.begin(); it != mshr_file_.end(); ++it)
+        {
+            if (!it.isValid())
+            {
+                continue;
+            }
+            const auto & entry = *it;
+            if (!entry || !entry->isValid())
+            {
+                continue;
+            }
+            const auto & original_req = entry->getMemRequest();
+            if (original_req && getBlockAddr(original_req) == block_addr)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     void DCache::mshrRequest_()

@@ -1,0 +1,10 @@
+[
+    { "mnemonic": "add", "rs1": 1, "rs2": 2, "rd": 3 },
+    { "mnemonic": "sub", "rs1": 3, "rs2": 2, "rd": 4 },
+    { "mnemonic": "add", "rs1": 4, "rs2": 1, "rd": 5 },
+    { "mnemonic": "sub", "rs1": 5, "rs2": 3, "rd": 6 },
+    { "mnemonic": "add", "rs1": 6, "rs2": 4, "rd": 7 },
+    { "mnemonic": "sub", "rs1": 7, "rs2": 5, "rd": 8 },
+    { "mnemonic": "add", "rs1": 8, "rs2": 6, "rd": 9 },
+    { "mnemonic": "sub", "rs1": 9, "rs2": 7, "rd": 10 }
+]

@@ -1,0 +1,5 @@
+[
+    { "mnemonic": "vsetvli", "rs1": 2, "rd": 1, "vtype": "0x10", "vl": 32, "vta": 1 },
+    { "mnemonic": "add", "rs1": 1, "rs2": 2, "rd": 3 },
+    { "mnemonic": "vadd.vv", "vs1": 10, "vs2": 17, "vd": 3 }
+]

@@ -26,6 +26,7 @@ add_custom_command(TARGET regress_valgrind POST_BUILD COMMAND ctest -R ${VALGRIN
 add_subdirectory(reports)
 add_subdirectory(sim)
 add_subdirectory(core/common)
+add_subdirectory(core/decode)
 add_subdirectory(core/dispatch)
 add_subdirectory(core/l2cache)
 add_subdirectory(core/rename)

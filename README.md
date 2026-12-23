@@ -27,14 +27,18 @@ under development.
    ```
 1. Before building, make sure the following packages are installed:
 
-   * Sparta v2: https://github.com/sparcians/map?tab=readme-ov-file#simple
+   * Sparta v3.0.6: https://github.com/sparcians/map?tab=readme-ov-file#simple
    * (cmake) cmake v3.22
    * (libboost-all-dev) boost 1.78.0
-   * (yaml-cpp-dev) YAML CPP 0.7.0
+   * (yaml-cpp-dev) YAML CPP 0.7.0 (or 0.8.0)
    * (rapidjson-dev) RapidJSON CPP 1.1.0
    * (libsqlite3-dev) SQLite3 3.37.2
    * (libhdf5-dev) HDF5 1.10.7
    * (clang++) Clang, Version: 14.0.0 OR (g++) v13.0.0 or greater
+   * (flex) flex 2.6.4
+   * (bison) bison 3.8.2
+
+1. Confirm that map/sparta branch is `map_v3.0.6`
 
 1. Build Olympia in one of three modes (see below):
    * `release`: Highly optimized, no debug w/ LTO (if supported)
@@ -239,7 +243,10 @@ cat reports/core_timeseries.def
    --report-yaml-replacements           \
        OUT_BASE my_report               \
        TS_PERIOD 10K
-python3 ./reports/plot_ts.y my_report_time_series_all.csv
+python3 ./reports/plot_ts.py my_report_time_series_all.csv
+
+# Focus on a range of retired instructions
+python3 ./reports/plot_ts.py my_report_time_series_all.csv --xlim 100000 500000
 ```
 
 ### Experimenting with Architectures

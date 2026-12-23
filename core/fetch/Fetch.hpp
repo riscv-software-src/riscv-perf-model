@@ -8,18 +8,19 @@
 
 #pragma once
 
+#include <memory>
 #include <string>
 #include "sparta/ports/DataPort.hpp"
 #include "sparta/events/SingleCycleUniqueEvent.hpp"
-#include "sparta/collection/Collectable.hpp"
 #include "sparta/simulation/Unit.hpp"
 #include "sparta/simulation/TreeNode.hpp"
 #include "sparta/simulation/ParameterSet.hpp"
 
-#include "CoreTypes.hpp"
-#include "InstGroup.hpp"
-#include "FlushManager.hpp"
-#include "MemoryAccessInfo.hpp"
+#include "utils/CoreTypes.hpp"
+#include "inst/InstGroup.hpp"
+#include "cpu/FlushManager.hpp"
+#include "memory/MemoryAccessInfo.hpp"
+#include "fetch/SimpleBranchPred.hpp"
 
 namespace olympia
 {
@@ -59,6 +60,16 @@ namespace olympia
             PARAMETER(bool,     skip_nonuser_mode, false, "For STF traces, skip system instructions if present")
             PARAMETER(uint32_t, block_width,          16, "Block width of memory read requests, in bytes")
             PARAMETER(uint32_t, fetch_buffer_size,     8, "Size of fetch buffer in blocks")
+            PARAMETER(std::string, backend, "", "Name of the EDM Backend")
+            PARAMETER(std::string, backend_config_file, "", "Path to the EDM config file")
+            PARAMETER(std::string, branch_predictor, "simple",
+                      "Branch predictor implementation to use: simple|enhanced")
+            PARAMETER(uint32_t, enhanced_btb_entries, 256,
+                      "Enhanced predictor BTB entry count (power-of-two, divisible by ways)")
+            PARAMETER(uint32_t, enhanced_btb_ways, 2,
+                      "Enhanced predictor BTB associativity (ways)")
+            PARAMETER(uint32_t, enhanced_bht_entries, 512,
+                      "Enhanced predictor BHT entry count (power-of-two)")
         };
 
         /**
@@ -110,6 +121,20 @@ namespace olympia
         const sparta::Clock * my_clk_ = nullptr;
         // Number of instructions to fetch
         const uint32_t num_insts_to_fetch_;
+
+        // EDM backend name
+        std::string backend_;
+        // EDM configuration file
+        std::string backend_config_file_;
+        // Active branch predictor selected by fetch.params.branch_predictor.
+        using BranchPredictorIFType = BranchPredictor::BranchPredictorIF<
+            BranchPredictor::DefaultPrediction,
+            BranchPredictor::DefaultUpdate,
+            BranchPredictor::DefaultInput>;
+        std::unique_ptr<BranchPredictorIFType> branch_predictor_;
+
+        // Kept for logging/debug visibility (normalized to lowercase in ctor).
+        std::string branch_predictor_name_;
 
         // For traces with system instructions, skip them
         const bool skip_nonuser_mode_;
@@ -172,6 +197,9 @@ namespace olympia
         // Read instructions from the fetch buffer and send them to decode
         void sendInstructions_();
 
+        // Compare prediction with resolved trace outcome, then train predictor.
+        void evaluateBranchPrediction_(const InstGroupPtr &);
+
         // Receive flush from FlushManager
         void flushFetch_(const FlushManager::FlushingCriteria &);
 
@@ -185,6 +213,7 @@ namespace olympia
         void onROBTerminate_(const bool&);
         void onStartingTeardown_() override;
         void dumpDebugContent_(std::ostream&) const override final;
+
 
         // Are we fetching a speculative path?
         bool speculative_path_ = false;

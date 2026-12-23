@@ -1,7 +1,7 @@
 #pragma once
 #include "engines/PrefetchEngineIF.hpp"
 #include "PrefetcherIF.hpp"
-#include "FlushManager.hpp"
+#include "cpu/FlushManager.hpp"
 #include "sparta/ports/DataPort.hpp"
 #include "sparta/resources/Queue.hpp"
 

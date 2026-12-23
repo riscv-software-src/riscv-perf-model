@@ -3,8 +3,6 @@
 #pragma once
 
 #include "sparta/collection/Collectable.hpp"
-#include "sparta/events/EventSet.hpp"
-#include "sparta/events/StartupEvent.hpp"
 #include "sparta/events/UniqueEvent.hpp"
 #include "sparta/ports/DataPort.hpp"
 #include "sparta/ports/PortSet.hpp"
@@ -18,10 +16,10 @@
 
 #include "sparta/resources/PriorityQueue.hpp"
 
-#include "CoreTypes.hpp"
+#include "utils/CoreTypes.hpp"
 #include "execute/ExecutePipe.hpp"
-#include "FlushManager.hpp"
-#include "Inst.hpp"
+#include "cpu/FlushManager.hpp"
+#include "inst/Inst.hpp"
 
 namespace olympia
 {

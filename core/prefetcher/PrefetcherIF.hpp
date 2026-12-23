@@ -9,8 +9,8 @@
 
 #include "PrefetcherIFTypes.hpp"
 #include "engines/PrefetchEngineIF.hpp"
-#include "MemoryAccessInfo.hpp"
-#include "FlushManager.hpp"
+#include "memory/MemoryAccessInfo.hpp"
+#include "cpu/FlushManager.hpp"
 
 namespace olympia
 {

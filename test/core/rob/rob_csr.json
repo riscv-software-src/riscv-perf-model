@@ -1,0 +1,7 @@
+[
+    { "mnemonic": "add",   "rs1": 1, "rs2": 2, "rd": 3 },
+    { "mnemonic": "csrrw", "rs1": 1, "rd": 4, "csr": 9 },
+    { "mnemonic": "add",   "rs1": 4, "rs2": 2, "rd": 5 },
+    { "mnemonic": "csrrw", "rs1": 5, "rd": 6, "csr": 9 },
+    { "mnemonic": "add",   "rs1": 6, "rs2": 2, "rd": 7 }
+]

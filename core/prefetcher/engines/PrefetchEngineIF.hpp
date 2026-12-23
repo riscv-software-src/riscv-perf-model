@@ -1,6 +1,6 @@
 #pragma once
 #include "PrefetcherIFTypes.hpp"
-#include "MemoryAccessInfo.hpp"
+#include "memory/MemoryAccessInfo.hpp"
 
 /**
  * @file  PrefetchEngineIF.hpp

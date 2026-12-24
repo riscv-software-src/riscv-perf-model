@@ -336,6 +336,9 @@ namespace olympia
 
         bool waiting_on_vset_;
 
+        // The vset{i}vl{i} that decode is currently blocked on, if any
+        InstPtr blocking_vset_inst_ = nullptr;
+
         // Helper method to get the current vector config
         void updateVectorConfig_(const InstPtr &);
 

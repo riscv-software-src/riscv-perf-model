@@ -164,6 +164,7 @@ namespace olympia
             vset_blocking_stall_latency_ += (vset_block_end - vset_block_start_);
             // schedule decode, because we've been stalled on vset
             waiting_on_vset_ = false;
+            blocking_vset_inst_ = nullptr;
             ev_decode_insts_event_.schedule(sparta::Clock::Cycle(0));
         }
     }
@@ -174,6 +175,15 @@ namespace olympia
         ILOG("Got a flush call for " << criteria);
         fetch_queue_credits_outp_.send(fetch_queue_.size());
         fetch_queue_.clear();
+
+        // If the vset we are blocked on was flushed, it will never execute and
+        // send its config back, so stop waiting for it
+        if (waiting_on_vset_ && criteria.includedInFlush(blocking_vset_inst_))
+        {
+            vset_blocking_stall_latency_ += (getClock()->currentCycle() - vset_block_start_);
+            waiting_on_vset_ = false;
+            blocking_vset_inst_ = nullptr;
+        }
 
         // Reset the vector uop generator
         vec_uop_gen_->handleFlush(criteria);
@@ -242,6 +252,7 @@ namespace olympia
                     vset_block_start_ = getClock()->currentCycle();
                     // block for vsetvl or vsetvli when rs1 of vsetvli is NOT 0
                     waiting_on_vset_ = true;
+                    blocking_vset_inst_ = inst;
                     // need to indicate we want a signal sent back at execute
                     inst->setBlockingVSET(true);
                     ILOG("Decode stalled, Waiting on vset that has register dependency: " << inst)

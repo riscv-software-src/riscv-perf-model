@@ -35,8 +35,9 @@ namespace olympia
         {
             READY = 0, // Ready to be issued
             __FIRST = READY,
-            ISSUED,    // On the flight somewhere inside Load/Store Pipe
-            NOT_READY, // Not ready to be issued
+            ISSUED,            // On the flight somewhere inside Load/Store Pipe
+            NOT_READY,         // Not ready to be issued
+            WAITING_FOR_CACHE, // DCache accepted the miss; wait for its completion ack
             NUM_STATES,
             __LAST = NUM_STATES
         };
@@ -185,6 +186,9 @@ namespace olympia
             break;
         case LoadStoreInstInfo::IssueState::NOT_READY:
             os << "(not_ready)";
+            break;
+        case LoadStoreInstInfo::IssueState::WAITING_FOR_CACHE:
+            os << "(waiting_for_cache)";
             break;
         case LoadStoreInstInfo::IssueState::NUM_STATES:
             throw sparta::SpartaException("NUM_STATES cannot be a valid enum state.");

@@ -588,6 +588,11 @@ namespace olympia
 
         const LoadStoreInstInfoPtr & inst_info_ptr = *(iter);
 
+        if (inst_info_ptr->getState() == LoadStoreInstInfo::IssueState::WAITING_FOR_CACHE)
+        {
+            removeInstFromReplayQueue_(inst_info_ptr);
+        }
+
         // Update issue priority for this outstanding cache miss
         if (inst_info_ptr->getState() != LoadStoreInstInfo::IssueState::ISSUED)
         {
@@ -647,6 +652,7 @@ namespace olympia
         if (cache_state == MemoryAccessInfo::CacheState::RELOAD)
         {
             ILOG("DCache owns the outstanding request; wait for refill: " << mem_access_info_ptr);
+            load_store_info_ptr->setState(LoadStoreInstInfo::IssueState::WAITING_FOR_CACHE);
             ldst_pipeline_.invalidateStage(cache_read_stage_);
             return;
         }

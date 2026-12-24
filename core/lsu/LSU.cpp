@@ -579,7 +579,7 @@ namespace olympia
             return;
         }
 
-        // Is its a cache miss we dont need to rechedule the instruction
+        // Cache miss, no need to reschedule the instruction
         if (!mem_access_info_ptr->isCacheHit())
         {
             ILOG("ma cache miss: " << mem_access_info_ptr);

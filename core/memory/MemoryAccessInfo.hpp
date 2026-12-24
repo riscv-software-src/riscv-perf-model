@@ -107,6 +107,11 @@ namespace olympia
         // This is a function which will be added in the SPARTA_ADDPAIRs API.
         uint64_t getInstUniqueID() const;
 
+        // Determine if this is an memory access from the prefetcher.
+        // The prefetcher will create an instruction-less access for
+        // now, but this should be more specific in the future.
+        bool isPrefetch() { return getInstPtr() == nullptr; }
+
         void setPhyAddrStatus(bool is_ready) { phy_addr_ready_ = is_ready; }
 
         bool getPhyAddrStatus() const { return phy_addr_ready_; }

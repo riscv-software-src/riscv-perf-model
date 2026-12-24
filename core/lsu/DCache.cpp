@@ -20,8 +20,8 @@ namespace olympia
         in_lsu_lookup_req_.registerConsumerHandler(
             CREATE_SPARTA_HANDLER_WITH_DATA(DCache, receiveMemReqFromLSU_, MemoryAccessInfoPtr));
 
-        in_prefetcher_req_.registerConsumerHandler(
-            CREATE_SPARTA_HANDLER_WITH_DATA(DCache, receiveMemReqFromPrefetcher_, MemoryAccessInfoPtr));
+        in_prefetcher_req_.registerConsumerHandler(CREATE_SPARTA_HANDLER_WITH_DATA(
+            DCache, receiveMemReqFromPrefetcher_, MemoryAccessInfoPtr));
 
         in_l2cache_resp_.registerConsumerHandler(
             CREATE_SPARTA_HANDLER_WITH_DATA(DCache, receiveRespFromL2Cache_, MemoryAccessInfoPtr));
@@ -57,7 +57,8 @@ namespace olympia
         const uint32_t l1_line_size = p->l1_line_size;
         const uint32_t l1_size_kb = p->l1_size_kb;
         const uint32_t l1_associativity = p->l1_associativity;
-        l1_cache_.reset(new CacheFuncModel(getContainer(), l1_size_kb, l1_line_size, p->replacement_policy, l1_associativity));
+        l1_cache_.reset(new CacheFuncModel(getContainer(), l1_size_kb, l1_line_size,
+                                           p->replacement_policy, l1_associativity));
         addr_decoder_ = l1_cache_->getAddrDecoder();
     }
 
@@ -133,10 +134,12 @@ namespace olympia
         {
             mem_access_info_ptr->setCacheState(MemoryAccessInfo::CacheState::HIT);
             // Only send ack to LSU for instruction-backed requests
-            if (mem_access_info_ptr->getInstPtr()) {
+            if (false == mem_access_info_ptr->isPrefetch())
+            {
                 out_lsu_lookup_ack_.send(mem_access_info_ptr);
             }
-            else {
+            else
+            {
                 // Prefetch request completed (cache hit) — return credit
                 out_prefetch_credits_.send(1);
             }
@@ -150,10 +153,12 @@ namespace olympia
         {
             // Should be Nack but miss should work for now
             mem_access_info_ptr->setCacheState(MemoryAccessInfo::CacheState::MISS);
-            if (mem_access_info_ptr->getInstPtr()) {
+            if (false == mem_access_info_ptr->isPrefetch())
+            {
                 out_lsu_lookup_ack_.send(mem_access_info_ptr);
             }
-            else {
+            else
+            {
                 // Prefetch request dropped (MSHR full) — return credit
                 out_prefetch_credits_.send(1);
             }
@@ -173,7 +178,8 @@ namespace olympia
         const uint64_t block_addr = getBlockAddr(mem_access_info_ptr);
         const bool data_arrived = (*mshr_it)->isDataArrived();
         const bool is_store_inst = mem_access_info_ptr->getInstPtr()
-            ? mem_access_info_ptr->getInstPtr()->isStoreInst() : false;
+                                       ? mem_access_info_ptr->getInstPtr()->isStoreInst()
+                                       : false;
 
         // All ST are considered Hit
         if (is_store_inst)
@@ -197,7 +203,8 @@ namespace olympia
             mem_access_info_ptr->setCacheState(MemoryAccessInfo::CacheState::MISS);
         }
         // Only send ack to LSU for instruction-backed requests
-        if (mem_access_info_ptr->getInstPtr()) {
+        if (mem_access_info_ptr->getInstPtr())
+        {
             out_lsu_lookup_ack_.send(mem_access_info_ptr);
         }
     }
@@ -205,7 +212,8 @@ namespace olympia
     uint64_t DCache::getBlockAddr(const MemoryAccessInfoPtr & mem_access_info_ptr) const
     {
         const InstPtr & inst_ptr = mem_access_info_ptr->getInstPtr();
-        const auto inst_target_addr = inst_ptr ? inst_ptr->getRAdr() : mem_access_info_ptr->getPhyAddr();
+        const auto inst_target_addr =
+            inst_ptr ? inst_ptr->getRAdr() : mem_access_info_ptr->getPhyAddr();
         return addr_decoder_->calcBlockAddr(inst_target_addr);
     }
 
@@ -239,7 +247,8 @@ namespace olympia
             }
         }
         // Only send ack to LSU for instruction-backed requests
-        if (mem_access_info_ptr->getInstPtr()) {
+        if (mem_access_info_ptr->getInstPtr())
+        {
             out_lsu_lookup_ack_.send(mem_access_info_ptr);
         }
     }
@@ -281,14 +290,19 @@ namespace olympia
             const auto & mshr_it = mem_access_info_ptr->getMSHRInfoIterator();
             if (mshr_it.isValid())
             {
-                MemoryAccessInfoPtr dependant_load_inst = (*mshr_it)->getMemRequest();
+                const MemoryAccessInfoPtr & dependant_load_mem_access = (*mshr_it)->getMemRequest();
                 // Only send ack to LSU for instruction-backed requests
-                if (dependant_load_inst && dependant_load_inst->getInstPtr()) {
-                    out_lsu_lookup_ack_.send(dependant_load_inst);
-                }
-                else if (dependant_load_inst) {
-                    // Prefetch request completed (refill done) — return credit
-                    out_prefetch_credits_.send(1);
+                if (dependant_load_mem_access)
+                {
+                    if (false == dependant_load_mem_access->isPrefetch())
+                    {
+                        out_lsu_lookup_ack_.send(dependant_load_mem_access);
+                    }
+                    else
+                    {
+                        // Prefetch request completed (refill done) — return credit
+                        out_prefetch_credits_.send(1);
+                    }
                 }
 
                 ILOG("Removing mshr entry for " << mem_access_info_ptr);
@@ -320,12 +334,14 @@ namespace olympia
         memory_access_info_ptr->setIsRefill(true);
         l2_mem_access_info_ = memory_access_info_ptr;
         const auto & mshr_itb = memory_access_info_ptr->getMSHRInfoIterator();
-        if(mshr_itb.isValid()){
+        if (mshr_itb.isValid())
+        {
             // Return credit for prefetch requests before erasing the MSHR entry.
             // handleDeallocate_ won't be able to return the credit because the MSHR
             // is erased here before the refill reaches the deallocate stage.
             MemoryAccessInfoPtr dependant_req = (*mshr_itb)->getMemRequest();
-            if (dependant_req && !dependant_req->getInstPtr()) {
+            if (dependant_req && dependant_req->isPrefetch())
+            {
                 out_prefetch_credits_.send(1);
             }
             ILOG("Removing mshr entry for " << memory_access_info_ptr);
@@ -335,9 +351,7 @@ namespace olympia
         in_l2_cache_resp_receive_event_.schedule();
     }
 
-    void DCache::getCreditsFromL2Cache_(const uint32_t &ack) {
-        dcache_l2cache_credits_ += ack;
-    }
+    void DCache::getCreditsFromL2Cache_(const uint32_t & ack) { dcache_l2cache_credits_ += ack; }
 
     // MSHR Entry allocation in case of miss
     void DCache::allocateMSHREntry_(const MemoryAccessInfoPtr & mem_access_info_ptr)

@@ -49,8 +49,8 @@ namespace olympia
         {
             NO_ACCESS = 0,
             __FIRST = NO_ACCESS,
-            RELOAD,
-            MISS,
+            RELOAD, // DCache accepted the request and is waiting for the line.
+            MISS,   // A cache miss; DCache uses it to signal that the LSU must retry.
             HIT,
             NUM_STATES,
             __LAST = NUM_STATES

@@ -1,0 +1,14 @@
+[
+    {
+        "mnemonic": "lw",
+        "rs1": 3,
+        "rd": 5,
+        "vaddr": "0x1000"
+    },
+    {
+        "mnemonic": "lw",
+        "rs1": 3,
+        "rd": 6,
+        "vaddr": "0x1004"
+    }
+]

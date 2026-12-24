@@ -643,7 +643,17 @@ namespace olympia
             load_store_info_ptr->getMemoryAccessInfoPtr();
         ILOG(mem_access_info_ptr);
 
-        if (false == mem_access_info_ptr->isCacheHit())
+        const auto cache_state = mem_access_info_ptr->getCacheState();
+        if (cache_state == MemoryAccessInfo::CacheState::RELOAD)
+        {
+            ILOG("DCache owns the outstanding request; wait for refill: " << mem_access_info_ptr);
+            ldst_pipeline_.invalidateStage(cache_read_stage_);
+            return;
+        }
+
+        // NO_ACCESS remains retryable for LSU-side bypasses such as unretired stores.
+        if (cache_state == MemoryAccessInfo::CacheState::MISS
+            || cache_state == MemoryAccessInfo::CacheState::NO_ACCESS)
         {
             ILOG("Cannot complete inst, cache miss: " << mem_access_info_ptr);
             if (allow_speculative_load_exec_)
@@ -664,6 +674,10 @@ namespace olympia
             ldst_pipeline_.invalidateStage(cache_read_stage_);
             return;
         }
+
+        sparta_assert(
+            mem_access_info_ptr->isCacheHit(),
+            "Cache read reached completion without a hit or retry state: " << mem_access_info_ptr);
 
         if (mem_access_info_ptr->isDataReady())
         {

@@ -10,8 +10,12 @@
 #include "memory/MemoryAccessInfo.hpp"
 #include "memory/MSHREntryInfo.hpp"
 
+#include <deque>
+
 namespace olympia
 {
+    class DCacheTester;
+
     class DCache : public sparta::Unit
     {
       public:
@@ -26,6 +30,8 @@ namespace olympia
             PARAMETER(uint32_t, l1_associativity, 8, "DL1 associativity (power of 2)")
             PARAMETER(bool, l1_always_hit, false, "DL1 will always hit")
             PARAMETER(uint32_t, mshr_entries, 8, "Number of MSHR Entries")
+            PARAMETER(uint32_t, pending_demand_queue_size, 8,
+                      "Number of demand misses that can wait for an MSHR")
             PARAMETER(std::string, replacement_policy, "TreePLRU", "Cache Replacement Policy")
         };
 
@@ -33,6 +39,8 @@ namespace olympia
         DCache(sparta::TreeNode* n, const CacheParameterSet* p);
 
       private:
+        friend class DCacheTester;
+
         bool dataLookup_(const MemoryAccessInfoPtr & mem_access_info_ptr);
 
         void reloadCache_(uint64_t phy_addr);
@@ -55,15 +63,19 @@ namespace olympia
         //        MemoryAccessInfoPtr cache_pending_inst_ = nullptr;
 
         const uint32_t num_mshr_entries_;
+        const uint32_t pending_demand_queue_size_;
 
         void setupL1Cache_(const CacheParameterSet* p);
 
-        uint64_t getBlockAddr(const MemoryAccessInfoPtr & mem_access_info_ptr) const;
-
-        bool blockHasMSHR_(uint64_t block_addr) const;
-
         using MSHREntryInfoPtr = sparta::SpartaSharedPointer<MSHREntryInfo>;
         using MSHREntryIterator = sparta::Buffer<MSHREntryInfoPtr>::const_iterator;
+
+        uint64_t getBlockAddr(const MemoryAccessInfoPtr & mem_access_info_ptr) const;
+
+        MSHREntryIterator findMSHREntry_(uint64_t block_addr) const;
+
+        void admitPendingDemand_();
+
         // Ongoing Refill request
         MSHREntryIterator current_refill_mshr_entry_;
 
@@ -201,11 +213,11 @@ namespace olympia
                                              sparta::Counter::COUNT_NORMAL};
 
         sparta::Counter dl1_mshr_full_rejects_{getStatisticSet(), "dl1_mshr_full_rejects",
-                                             "Number of DL1 misses turned away because the MSHR file is full",
+                                             "Misses rejected when no suitable MSHR or demand slot is available",
                                              sparta::Counter::COUNT_NORMAL};
 
         sparta::Counter dl1_mshr_would_merge_{getStatisticSet(), "dl1_mshr_would_merge",
-                                             "New MSHR allocations to a cache line that already has an MSHR entry",
+                                             "Demand requests merged into an outstanding line miss",
                                              sparta::Counter::COUNT_NORMAL};
 
         sparta::StatisticDef dl1_hit_miss_ratio_{getStatisticSet(), "dl1_hit_miss_ratio",
@@ -214,6 +226,7 @@ namespace olympia
 
         sparta::Buffer<MSHREntryInfoPtr> mshr_file_;
         MSHREntryInfoAllocator & mshr_entry_allocator_;
+        std::deque<MemoryAccessInfoPtr> pending_demand_requests_;
         void allocateMSHREntry_(const MemoryAccessInfoPtr & mem_access_info_ptr);
     };
 

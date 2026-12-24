@@ -14,7 +14,9 @@ namespace olympia
         pending_demand_queue_size_(p->pending_demand_queue_size),
         mshr_file_("mshr_file", p->mshr_entries, getClock()),
         mshr_entry_allocator_(
-            sparta::notNull(OlympiaAllocators::getOlympiaAllocators(n))->mshr_entry_allocator)
+            sparta::notNull(OlympiaAllocators::getOlympiaAllocators(n))->mshr_entry_allocator),
+        pending_demand_requests_("pending_demand_requests", p->pending_demand_queue_size,
+                                 getClock())
     {
         sparta_assert(num_mshr_entries_ > 0, "There must be atleast 1 MSHR entry");
 
@@ -51,6 +53,7 @@ namespace olympia
                                                CREATE_SPARTA_HANDLER(DCache, handleDeallocate_));
 
         mshr_file_.enableCollection(n);
+        pending_demand_requests_.enableCollection(n);
     }
 
     void DCache::setupL1Cache_(const CacheParameterSet* p)
@@ -197,7 +200,7 @@ namespace olympia
         }
         else if (pending_demand_requests_.size() < pending_demand_queue_size_)
         {
-            pending_demand_requests_.push_back(mem_access_info_ptr);
+            pending_demand_requests_.push(mem_access_info_ptr);
             mem_access_info_ptr->setCacheState(MemoryAccessInfo::CacheState::RELOAD);
         }
         else
@@ -389,10 +392,10 @@ namespace olympia
     {
         while (!pending_demand_requests_.empty())
         {
-            const MemoryAccessInfoPtr request = pending_demand_requests_.front();
+            const MemoryAccessInfoPtr request = pending_demand_requests_.read(0);
             if (request->getInstPtr() && request->getInstPtr()->getFlushedStatus())
             {
-                pending_demand_requests_.pop_front();
+                pending_demand_requests_.pop();
                 continue;
             }
             sparta_assert(request->getInstPtr(),
@@ -402,7 +405,7 @@ namespace olympia
             const auto mshr_it = findMSHREntry_(block_addr);
             if (mshr_it.isValid())
             {
-                pending_demand_requests_.pop_front();
+                pending_demand_requests_.pop();
                 const bool added = (*mshr_it)->addMemRequest(request);
                 request->setMSHREntryInfoIterator(mshr_it);
                 request->setCacheState(MemoryAccessInfo::CacheState::RELOAD);
@@ -419,7 +422,7 @@ namespace olympia
 
             if (dataLookup_(request))
             {
-                pending_demand_requests_.pop_front();
+                pending_demand_requests_.pop();
                 request->setCacheState(MemoryAccessInfo::CacheState::HIT);
                 out_lsu_lookup_ack_.send(request);
                 continue;
@@ -430,7 +433,7 @@ namespace olympia
                 break;
             }
 
-            pending_demand_requests_.pop_front();
+            pending_demand_requests_.pop();
             ++dl1_mshr_allocations_;
             allocateMSHREntry_(request);
             uev_mshr_request_.schedule(1);

@@ -4,13 +4,12 @@
 #include "sparta/ports/DataPort.hpp"
 #include "sparta/ports/SignalPort.hpp"
 #include "sparta/resources/Pipeline.hpp"
+#include "sparta/resources/Queue.hpp"
 #include "sparta/simulation/ParameterSet.hpp"
 #include "sparta/utils/LogUtils.hpp"
 #include "memory/CacheFuncModel.hpp"
 #include "memory/MemoryAccessInfo.hpp"
 #include "memory/MSHREntryInfo.hpp"
-
-#include <deque>
 
 namespace olympia
 {
@@ -226,7 +225,7 @@ namespace olympia
 
         sparta::Buffer<MSHREntryInfoPtr> mshr_file_;
         MSHREntryInfoAllocator & mshr_entry_allocator_;
-        std::deque<MemoryAccessInfoPtr> pending_demand_requests_;
+        sparta::Queue<MemoryAccessInfoPtr> pending_demand_requests_;
         void allocateMSHREntry_(const MemoryAccessInfoPtr & mem_access_info_ptr);
     };
 

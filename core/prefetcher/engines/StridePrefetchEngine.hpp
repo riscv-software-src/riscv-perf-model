@@ -31,9 +31,8 @@ namespace olympia
          * \param confidence_threshold Number of matching strides before triggering prefetch
          */
         StridePrefetchEngine(unsigned int num_lines_to_prefetch = 2,
-                            unsigned int cache_line_size = 64,
-                            unsigned int table_size = 256,
-                            unsigned int confidence_threshold = 2);
+                             unsigned int cache_line_size = 64, unsigned int table_size = 256,
+                             unsigned int confidence_threshold = 2);
 
         /*!
          * \brief Checks if prefetch is ready
@@ -68,10 +67,10 @@ namespace olympia
          */
         struct StrideEntry
         {
-            sparta::memory::addr_t last_addr = 0;      //! Last accessed address
-            int64_t last_stride = 0;                    //! Last computed stride
-            uint32_t confidence = 0;                    //! Confidence counter
-            bool valid = false;                         //! Entry validity flag
+            sparta::memory::addr_t last_addr = 0; //! Last accessed address
+            int64_t last_stride = 0;              //! Last computed stride
+            uint32_t confidence = 0;              //! Confidence counter
+            bool valid = false;                   //! Entry validity flag
 
             StrideEntry() = default;
         };
@@ -84,13 +83,12 @@ namespace olympia
 
         //! Generate prefetch requests for detected stride
         void generateStridePrefetches_(const MemoryAccessInfoPtr & access,
-                                      sparta::memory::addr_t current_addr,
-                                      int64_t stride);
+                                       sparta::memory::addr_t current_addr, int64_t stride);
 
-        const uint64_t num_lines_to_prefetch_;      //! Number of prefetch lines to generate
-        const uint64_t cache_line_size_;            //! Size of cache line in bytes
-        const uint64_t table_size_;                 //! Size of stride tracking table
-        const uint32_t confidence_threshold_;       //! Confidence threshold for prefetching
+        const uint64_t num_lines_to_prefetch_; //! Number of prefetch lines to generate
+        const uint64_t cache_line_size_;       //! Size of cache line in bytes
+        const uint64_t table_size_;            //! Size of stride tracking table
+        const uint32_t confidence_threshold_;  //! Confidence threshold for prefetching
 
         //! Stride tracking table (indexed by PC or simplified hash)
         std::unordered_map<uint64_t, StrideEntry> stride_table_;

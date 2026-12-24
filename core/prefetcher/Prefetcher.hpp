@@ -10,7 +10,7 @@ namespace olympia
 
     /**
      * @brief Prefetcher unit for Instruction and Data prefetching
-     * 
+     *
      * This prefetcher operates on memory access addresses to predict
      * and prefetch future cache lines. It can be configured
      * with different prefetch engines (e.g., next-line, stride, etc.)
@@ -24,7 +24,7 @@ namespace olympia
           public:
             PrefetcherParameterSet(sparta::TreeNode* n) : sparta::ParameterSet(n) {}
 
-            PARAMETER(std::string, prefetcher_type, "next_line", 
+            PARAMETER(std::string, prefetcher_type, "next_line",
                       "Prefetcher type: next_line, stride, etc.");
             PARAMETER(uint32_t, num_to_prefetch, 2,
                       "Number of cache lines to prefetch per request");

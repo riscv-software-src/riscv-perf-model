@@ -70,7 +70,7 @@ namespace olympia
         }
 
         //! Destroy the PrefetcherIF
-        virtual ~PrefetcherIF(){};
+        virtual ~PrefetcherIF() {};
 
         /*!
          * \brief Sets the prefetcher engine

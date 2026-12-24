@@ -1,5 +1,5 @@
 #include "StridePrefetchEngine.hpp"
-#include "MemoryAccessInfo.hpp" 
+#include "MemoryAccessInfo.hpp"
 
 namespace olympia
 {
@@ -17,24 +17,22 @@ namespace olympia
         prefetch_queue_(num_lines_to_prefetch * 2)
     {
         sparta_assert(table_size > 0, "StridePrefetchEngine: table_size must be positive");
-        sparta_assert(cache_line_size > 0, "StridePrefetchEngine: cache_line_size must be positive");
+        sparta_assert(cache_line_size > 0,
+                      "StridePrefetchEngine: cache_line_size must be positive");
     }
 
-    bool StridePrefetchEngine::isPrefetchReady() const 
-    { 
-        return !prefetch_queue_.empty(); 
-    }
+    bool StridePrefetchEngine::isPrefetchReady() const { return !prefetch_queue_.empty(); }
 
     bool StridePrefetchEngine::handleMemoryAccess(const MemoryAccessInfoPtr & access)
     {
         sparta::memory::addr_t addr = access->getVAddr();
         sparta::memory::addr_t cache_line_addr = getCacheLineAddr(addr);
-        
+
         // Simple hash for index
         uint64_t index = 0;
         if (access->getInstPtr() != nullptr)
         {
-            // Assuming getPC() is available on the instruction. 
+            // Assuming getPC() is available on the instruction.
             // If not, simply using '0' is safe for this assignment.
             index = (access->getInstPtr()->getPC() >> 2) % table_size_;
         }
@@ -43,8 +41,7 @@ namespace olympia
         prefetch_queue_.clear();
 
         // Evict lowest-confidence entry if table is full and this is a new index
-        if (stride_table_.find(index) == stride_table_.end()
-            && stride_table_.size() >= table_size_)
+        if (stride_table_.find(index) == stride_table_.end() && stride_table_.size() >= table_size_)
         {
             // Find entry with lowest confidence to evict
             auto victim = stride_table_.begin();
@@ -59,7 +56,7 @@ namespace olympia
         }
 
         // Get or create stride entry
-        StrideEntry& entry = stride_table_[index];
+        StrideEntry & entry = stride_table_[index];
 
         if (!entry.valid)
         {
@@ -71,8 +68,8 @@ namespace olympia
         }
 
         // Calculate stride
-        int64_t current_stride = static_cast<int64_t>(cache_line_addr) - 
-                                 static_cast<int64_t>(entry.last_addr);
+        int64_t current_stride =
+            static_cast<int64_t>(cache_line_addr) - static_cast<int64_t>(entry.last_addr);
 
         if (current_stride == entry.last_stride && current_stride != 0)
         {
@@ -103,19 +100,19 @@ namespace olympia
     }
 
     void StridePrefetchEngine::generateStridePrefetches_(const MemoryAccessInfoPtr & access,
-                                                        sparta::memory::addr_t current_addr,
-                                                        int64_t stride)
+                                                         sparta::memory::addr_t current_addr,
+                                                         int64_t stride)
     {
         sparta::memory::addr_t prefetch_addr = current_addr;
 
         for (uint64_t i = 0; i < num_lines_to_prefetch_; i++)
         {
             prefetch_addr += stride;
-            
+
             // Create NEW prefetch request (prevents SegFault)
-            MemoryAccessInfoPtr prefetch_access = sparta::SpartaSharedPointer<olympia::MemoryAccessInfo>(
-                new olympia::MemoryAccessInfo(prefetch_addr)
-            );
+            MemoryAccessInfoPtr prefetch_access =
+                sparta::SpartaSharedPointer<olympia::MemoryAccessInfo>(
+                    new olympia::MemoryAccessInfo(prefetch_addr));
 
             // Only set target vaddr if the Instruction Pointer exists
             if (prefetch_access->getInstPtr() != nullptr)

@@ -1,5 +1,5 @@
 #include "NextLinePrefetchEngine.hpp"
-#include "MemoryAccessInfo.hpp" 
+#include "MemoryAccessInfo.hpp"
 
 namespace olympia
 {
@@ -26,17 +26,17 @@ namespace olympia
 
             // FIX: Create a NEW MemoryAccessInfo object for the prefetch
             // instead of copying the shared pointer (which points to the old object).
-            MemoryAccessInfoPtr prefetch_access = 
+            MemoryAccessInfoPtr prefetch_access =
                 sparta::SpartaSharedPointer<olympia::MemoryAccessInfo>(
-                    new olympia::MemoryAccessInfo(addr)
-                );
+                    new olympia::MemoryAccessInfo(addr));
 
-            // NOTE: Since we created a fresh MemoryAccessInfo from an address, 
+            // NOTE: Since we created a fresh MemoryAccessInfo from an address,
             // it might not have an Instruction pointer attached (depending on Olympia's internals).
             // If you need to set metadata, do it directly on the MemoryAccessInfo if possible.
-            
+
             // Only set InstPtr data if InstPtr exists to avoid SegFaults
-            if(prefetch_access->getInstPtr() != nullptr) {
+            if (prefetch_access->getInstPtr() != nullptr)
+            {
                 prefetch_access->getInstPtr()->setTargetVAddr(addr);
             }
 

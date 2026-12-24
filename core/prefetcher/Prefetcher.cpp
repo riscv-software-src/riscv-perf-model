@@ -5,8 +5,7 @@
 namespace olympia
 {
 
-    Prefetcher::Prefetcher(sparta::TreeNode* node, 
-                           const PrefetcherParameterSet* p) :
+    Prefetcher::Prefetcher(sparta::TreeNode* node, const PrefetcherParameterSet* p) :
         sparta::Unit(node),
         PrefetcherIF<PrefetchEngineIF<>>(dynamic_cast<sparta::Unit*>(this)),
         prefetcher_enabled_(p->enable_prefetcher),
@@ -49,17 +48,15 @@ namespace olympia
         }
     }
 
-
     //////////////////////////////////////////////////////////////////////
     // callbacks
 
     //! Process the incoming memory access
-    void
-    Prefetcher::processIncomingReq(const olympia::MemoryAccessInfoPtr & mem_access_info_ptr)
+    void Prefetcher::processIncomingReq(const olympia::MemoryAccessInfoPtr & mem_access_info_ptr)
     {
         // Queue incoming buffer
         req_queue_.push(mem_access_info_ptr);
-        if(!ev_handle_incoming_req_.isScheduled())
+        if (!ev_handle_incoming_req_.isScheduled())
         {
             ev_handle_incoming_req_.schedule(sparta::Clock::Cycle(0));
         }
@@ -101,8 +98,6 @@ namespace olympia
         }
         return;
     }
-
-
 
     //! \brief Flush handler
     void Prefetcher::handleFlush(const olympia::FlushManager::FlushingCriteria & criteria)

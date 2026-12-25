@@ -52,7 +52,8 @@ namespace olympia
         LoadStoreInstInfo(const MemoryAccessInfoPtr & info_ptr) :
             mem_access_info_ptr_(info_ptr),
             rank_(IssuePriority::LOWEST),
-            state_(IssueState::NOT_READY)
+            state_(IssueState::NOT_READY),
+            in_ready_queue_(false)
         {
         }
 

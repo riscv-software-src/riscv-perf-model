@@ -4,6 +4,64 @@ The prefetcher observes LSU memory accesses, updates a configurable prefetch eng
 predicted addresses directly to the DCache. It is disabled by default. The current implementation
 provides next-line and stride engines and uses credits to limit outstanding prefetch requests.
 
+## Class structure
+
+`Prefetcher` is the SPARTA unit that owns request queuing and credit-based flow control. Its
+`prefetcher_type` parameter selects and constructs a concrete engine. The selected engine is owned
+through the common `PrefetchEngineIF` interface, which separates prediction algorithms from the
+unit's ports and scheduling.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class SpartaUnit {
+        <<SPARTA base>>
+    }
+    class Prefetcher {
+        +processIncomingReq(access)
+        +handleMemoryAccess(access)
+        +handleFlush(criteria)
+        -prefetcher_enabled_
+        -prefetcher_credits_
+        -req_queue_
+    }
+    class PrefetcherIF {
+        <<template base>>
+        +setEngine(engine)
+        +handleMemoryAccess(access)
+        +getPrefetchMemoryAccess()
+        +sendPrefetch(access)
+        -engine_
+    }
+    class PrefetchEngineIF {
+        <<interface>>
+        +isPrefetchReady()
+        +handleMemoryAccess(access)
+        +getPrefetchMemoryAccess()
+        +popPrefetchMemoryAccess()
+    }
+    class NextLinePrefetchEngine {
+        -num_lines_to_prefetch_
+        -cache_line_size_
+        -prefetch_queue_
+    }
+    class StridePrefetchEngine {
+        -num_lines_to_prefetch_
+        -cache_line_size_
+        -stride_table_
+        -prefetch_queue_
+    }
+
+    SpartaUnit <|-- Prefetcher
+    PrefetcherIF <|-- Prefetcher : specializes for PrefetchEngineIF
+    PrefetcherIF *-- PrefetchEngineIF : owns selected engine
+    PrefetchEngineIF <|.. NextLinePrefetchEngine
+    PrefetchEngineIF <|.. StridePrefetchEngine
+    Prefetcher ..> NextLinePrefetchEngine : selects for next_line
+    Prefetcher ..> StridePrefetchEngine : selects for stride
+```
+
 ## Connections and request flow
 
 The LSU's `out_cache_lookup_req` is fanned out to both the DCache and the prefetcher's `in_req`.

@@ -196,9 +196,31 @@ namespace olympia
     // Callback from Scoreboard to inform Operand Readiness
     void LSU::handleOperandIssueCheck_(const InstPtr & inst_ptr)
     {
-        if (inst_ptr->getStatus() == Inst::Status::SCHEDULED)
+        if (inst_ptr->getFlushedStatus() || inst_ptr->getStatus() != Inst::Status::DISPATCHED)
         {
-            ILOG("Instruction was previously ready " << inst_ptr);
+            ILOG("Ignoring stale operand-ready callback for instruction " << inst_ptr);
+            return;
+        }
+
+        bool is_in_issue_queue = false;
+        for (const auto & inst_info_ptr : ldst_inst_queue_)
+        {
+            if (inst_info_ptr->getInstPtr() == inst_ptr)
+            {
+                if (inst_info_ptr->getReplayQueueIterator().isValid())
+                {
+                    ILOG("Ignoring operand-ready callback for instruction in replay buffer "
+                         << inst_info_ptr);
+                    return;
+                }
+                is_in_issue_queue = true;
+                break;
+            }
+        }
+        if (!is_in_issue_queue)
+        {
+            ILOG("Ignoring operand-ready callback for instruction outside the LSU queue "
+                 << inst_ptr);
             return;
         }
 
@@ -480,7 +502,7 @@ namespace olympia
             }
             // There might not be a wake up because the cache cannot handle any more instruction
             // Change to nack wakeup when implemented
-            if (!load_store_info_ptr->isInReadyQueue())
+            if (!allow_speculative_load_exec_ && !load_store_info_ptr->isInReadyQueue())
             {
                 appendToReadyQueue_(load_store_info_ptr);
                 load_store_info_ptr->setState(LoadStoreInstInfo::IssueState::READY);
@@ -505,11 +527,14 @@ namespace olympia
         {
             ILOG("Store marked as completed " << inst_ptr);
             inst_ptr->setStatus(Inst::Status::COMPLETED);
-            load_store_info_ptr->setState(LoadStoreInstInfo::IssueState::READY);
+            load_store_info_ptr->setState(LoadStoreInstInfo::IssueState::NOT_READY);
             ldst_pipeline_.invalidateStage(cache_lookup_stage_);
             if (allow_speculative_load_exec_)
             {
-                updateInstReplayReady_(load_store_info_ptr);
+                uev_replay_ready_.cancelIf(
+                    [&load_store_info_ptr](const LoadStoreInstInfoPtr & replay_inst_ptr)
+                    { return replay_inst_ptr == load_store_info_ptr; });
+                removeInstFromReplayQueue_(load_store_info_ptr);
             }
             return;
         }
@@ -657,7 +682,24 @@ namespace olympia
             return;
         }
 
-        // NO_ACCESS remains retryable for LSU-side bypasses such as unretired stores.
+        const InstPtr & inst_ptr = load_store_info_ptr->getInstPtr();
+        if (cache_state == MemoryAccessInfo::CacheState::NO_ACCESS && inst_ptr->isStoreInst()
+            && inst_ptr->getStatus() != Inst::Status::RETIRED)
+        {
+            ILOG("Unretired store waits for ROB retirement: " << inst_ptr);
+            load_store_info_ptr->setState(LoadStoreInstInfo::IssueState::NOT_READY);
+            if (allow_speculative_load_exec_)
+            {
+                uev_replay_ready_.cancelIf(
+                    [&load_store_info_ptr](const LoadStoreInstInfoPtr & replay_inst_ptr)
+                    { return replay_inst_ptr == load_store_info_ptr; });
+                removeInstFromReplayQueue_(load_store_info_ptr);
+            }
+            ldst_pipeline_.invalidateStage(cache_read_stage_);
+            return;
+        }
+
+        // Other NO_ACCESS cases remain retryable for LSU-side bypasses.
         if (cache_state == MemoryAccessInfo::CacheState::MISS
             || cache_state == MemoryAccessInfo::CacheState::NO_ACCESS)
         {
@@ -668,7 +710,7 @@ namespace olympia
             }
             // There might not be a wake up because the cache cannot handle nay more instruction
             // Change to nack wakeup when implemented
-            if (!load_store_info_ptr->isInReadyQueue())
+            if (!allow_speculative_load_exec_ && !load_store_info_ptr->isInReadyQueue())
             {
                 appendToReadyQueue_(load_store_info_ptr);
                 load_store_info_ptr->setState(LoadStoreInstInfo::IssueState::READY);
@@ -1241,6 +1283,11 @@ namespace olympia
         {
             if (inst_ptr == inst->getInstPtr())
             {
+                if (inst->isInReadyQueue())
+                {
+                    ILOG("Instruction is already in the ready queue " << inst);
+                    return;
+                }
                 appendToReadyQueue_(inst);
                 return;
             }
@@ -1341,6 +1388,14 @@ namespace olympia
 
             if (inst_info_ptr->getInstPtr() == inst_ptr)
             {
+                is_found = true;
+                if (inst_ptr->getStatus() != Inst::Status::SCHEDULED)
+                {
+                    ILOG("TLB reload is complete; waiting for operand or retirement readiness "
+                         << inst_ptr);
+                    continue;
+                }
+
                 // Update issue priority for this outstanding TLB miss
                 if (inst_info_ptr->getState() != LoadStoreInstInfo::IssueState::ISSUED)
                 {
@@ -1353,8 +1408,6 @@ namespace olympia
                 // The priority should be set in such a way that
                 // the outstanding miss is always re-issued earlier than other pending miss
                 // Here we have MMU_RELOAD > MMU_PENDING
-
-                is_found = true;
             }
         }
 
@@ -1503,6 +1556,7 @@ namespace olympia
 
             if (criteria.includedInFlush(inst_ptr))
             {
+                (*delete_iter)->setInReadyQueue(false);
                 ready_queue_.erase(delete_iter);
                 ILOG("Flushing from ready queue - Instruction ID: " << inst_ptr->getUniqueID());
             }

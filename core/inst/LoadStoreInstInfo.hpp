@@ -75,9 +75,10 @@ namespace olympia
 
         // Get the mnemonic of the instruction this load/store is
         // associated.  Will return <unassoc> if not associated
-        std::string getMnemonic() const {
-            return (mem_access_info_ptr_ != nullptr ?
-                    mem_access_info_ptr_->getMnemonic() : "<unassoc>");
+        std::string getMnemonic() const
+        {
+            return (mem_access_info_ptr_ != nullptr ? mem_access_info_ptr_->getMnemonic()
+                                                    : "<unassoc>");
         }
 
         void setPriority(const IssuePriority & rank) { rank_.setValue(rank); }
@@ -224,18 +225,20 @@ namespace olympia
      */
     class LoadStoreInstInfoPair : public sparta::PairDefinition<LoadStoreInstInfo>
     {
-    public:
-
-        // The SPARTA_ADDPAIRs APIs must be called during the construction of the PairDefinition class
-        LoadStoreInstInfoPair() : sparta::PairDefinition<LoadStoreInstInfo>() {
+      public:
+        // The SPARTA_ADDPAIRs APIs must be called during the construction of the PairDefinition
+        // class
+        LoadStoreInstInfoPair() : sparta::PairDefinition<LoadStoreInstInfo>()
+        {
             SPARTA_INVOKE_PAIRS(LoadStoreInstInfo);
         }
-        SPARTA_REGISTER_PAIRS(SPARTA_ADDPAIR("DID",       &LoadStoreInstInfo::getInstUniqueID),  // Used by Argos to color code
-                              SPARTA_ADDPAIR("uid",       &LoadStoreInstInfo::getInstUniqueID),
-                              SPARTA_ADDPAIR("mnemonic",  &LoadStoreInstInfo::getMnemonic),
-                              SPARTA_ADDPAIR("pri:",      &LoadStoreInstInfo::getPriority),
-                              SPARTA_ADDPAIR("state",     &LoadStoreInstInfo::getState))
+        SPARTA_REGISTER_PAIRS(
+            SPARTA_ADDPAIR("DID",
+                           &LoadStoreInstInfo::getInstUniqueID), // Used by Argos to color code
+            SPARTA_ADDPAIR("uid", &LoadStoreInstInfo::getInstUniqueID),
+            SPARTA_ADDPAIR("mnemonic", &LoadStoreInstInfo::getMnemonic),
+            SPARTA_ADDPAIR("pri:", &LoadStoreInstInfo::getPriority),
+            SPARTA_ADDPAIR("state", &LoadStoreInstInfo::getState))
     };
-
 
 } // namespace olympia

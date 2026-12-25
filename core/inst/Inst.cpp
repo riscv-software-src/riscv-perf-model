@@ -27,8 +27,8 @@ namespace olympia
         field_id(op_info.field_id),
         reg_file(coreutils::determineRegisterFile(op_info)),
         is_x0(field_value == 0 && reg_file == core_types::RF_INTEGER)
-    { }
-
+    {
+    }
 
     bool isCallInstruction(const mavis::OpcodeInfo::PtrType & opcode_info)
     {
@@ -58,7 +58,7 @@ namespace olympia
         return false;
     }
 
-    template<class OpInfoListType>
+    template <class OpInfoListType>
     OpInfoListType getOpcodeInfoWithRegFileInfo(const Inst::OpInfoList & mavis_opcode_info)
     {
         OpInfoListType op_list;
@@ -83,9 +83,11 @@ namespace olympia
         opcode_info_(opcode_info),
         inst_arch_info_(inst_arch_info),
         dest_opcode_info_with_reg_file_(
-            getOpcodeInfoWithRegFileInfo<RenameData::DestOpInfoWithRegfileList>(opcode_info_->getDestOpInfoList())),
+            getOpcodeInfoWithRegFileInfo<RenameData::DestOpInfoWithRegfileList>(
+                opcode_info_->getDestOpInfoList())),
         src_opcode_info_with_reg_file_(
-            getOpcodeInfoWithRegFileInfo<RenameData::SrcOpInfoWithRegfileList>(opcode_info_->getSourceOpInfoList())),
+            getOpcodeInfoWithRegFileInfo<RenameData::SrcOpInfoWithRegfileList>(
+                opcode_info_->getSourceOpInfoList())),
         is_store_(opcode_info->isInstType(mavis::OpcodeInfo::InstructionTypes::STORE)),
         is_load_(opcode_info->isInstType(mavis::OpcodeInfo::InstructionTypes::LOAD)),
         is_move_(opcode_info->isInstTypeAnyOf(mavis::OpcodeInfo::InstructionTypes::MOVE)),
@@ -117,8 +119,9 @@ namespace olympia
     }
 #ifdef EDM_ENABLED
 
-    void Inst::notifyFlush(const InstPtr & self){
-        if(edm_generator_)
+    void Inst::notifyFlush(const InstPtr & self)
+    {
+        if (edm_generator_)
         {
             edm_generator_->onFlush(self);
         }
@@ -126,7 +129,7 @@ namespace olympia
 
     void Inst::notifyRetire(const InstPtr & self)
     {
-        if(edm_generator_)
+        if (edm_generator_)
         {
             edm_generator_->onRetire(self);
         }
@@ -134,7 +137,7 @@ namespace olympia
 
     void Inst::notifyStoreCommit(const InstPtr & self)
     {
-        if(edm_generator_)
+        if (edm_generator_)
         {
             edm_generator_->onRetireStore(self);
         }
@@ -142,7 +145,7 @@ namespace olympia
 
     void Inst::notifyStoreDrop(const InstPtr & self)
     {
-        if(edm_generator_)
+        if (edm_generator_)
         {
             edm_generator_->onDropStore(self);
         }

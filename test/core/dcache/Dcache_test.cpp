@@ -8,6 +8,20 @@
 #include "sparta/utils/LogUtils.hpp"
 #include "OlympiaAllocators.hpp"
 
+namespace olympia
+{
+    class DCacheTester
+    {
+      public:
+        static uint32_t getActiveMSHRCount(const DCache & cache) { return cache.mshr_file_.size(); }
+
+        static uint32_t getPendingDemandCount(const DCache & cache)
+        {
+            return cache.pending_demand_requests_.size();
+        }
+    };
+} // namespace olympia
+
 class DCacheSim : public sparta::app::Simulation
 {
   public:
@@ -72,6 +86,10 @@ class DCacheSim : public sparta::app::Simulation
                      root_node->getChildAs<sparta::Port>("dcache.ports.out_lsu_lookup_req"));
         sparta::bind(root_node->getChildAs<sparta::Port>("lsu.ports.in_source_ack"),
                      root_node->getChildAs<sparta::Port>("dcache.ports.out_lsu_lookup_ack"));
+        sparta::bind(root_node->getChildAs<sparta::Port>("lsu.ports.out_prefetch_req"),
+                     root_node->getChildAs<sparta::Port>("dcache.ports.in_prefetcher_req"));
+        sparta::bind(root_node->getChildAs<sparta::Port>("lsu.ports.in_prefetch_credits"),
+                     root_node->getChildAs<sparta::Port>("dcache.ports.out_prefetch_credits"));
 
         sparta::bind(root_node->getChildAs<sparta::Port>("next_lvl.ports.in_biu_req"),
                      root_node->getChildAs<sparta::Port>("dcache.ports.out_l2cache_req"));
@@ -109,6 +127,7 @@ void runTest(int argc, char** argv)
     DEFAULTS.auto_summary_default = "off";
     std::vector<std::string> datafiles;
     std::string input_file;
+    std::string scenario;
 
     sparta::app::CommandLineSimulator cls(USAGE, DEFAULTS);
     auto & app_opts = cls.getApplicationOptions();
@@ -119,7 +138,9 @@ void runTest(int argc, char** argv)
         "input-file",
         sparta::app::named_value<std::string>("INPUT_FILE", &input_file)->default_value(""),
         "Provide a JSON instruction stream",
-        "Provide a JSON file with instructions to run through Execute");
+        "Provide a JSON file with instructions to run through Execute")(
+        "scenario", sparta::app::named_value<std::string>("SCENARIO", &scenario)->default_value(""),
+        "Run a focused DCache admission regression");
 
     po::positional_options_description & pos_opts = cls.getPositionalOptions();
     pos_opts.add("output_file", -1); // example, look for the <data file> at the end
@@ -138,9 +159,42 @@ void runTest(int argc, char** argv)
 
     cls.populateSimulation(&dcache_sim);
 
-    cls.runSimulator(&dcache_sim);
+    if (scenario == "mshr_merge" || scenario == "pending_retry" || scenario == "prefetch_refill")
+    {
+        auto* root = dcache_sim.getRoot();
+        auto* source = root->getChild("lsu")->getResourceAs<dcache_test::SourceUnit*>();
+        auto* dcache = root->getChild("dcache")->getResourceAs<olympia::DCache*>();
+        auto* next_level =
+            root->getChild("next_lvl")->getResourceAs<dcache_test::NextLvlSourceSinkUnit*>();
 
-    EXPECT_FILES_EQUAL(datafiles[0], "expected_output/" + datafiles[0] + ".EXPECTED");
+        if (scenario == "mshr_merge" || scenario == "prefetch_refill")
+        {
+            source->queuePrefetch(0x2000, 2);
+            cls.runSimulator(&dcache_sim);
+
+            EXPECT_EQUAL(source->getCompletedAckCount(), 2);
+            EXPECT_EQUAL(source->getRetryCount(), 0);
+            EXPECT_EQUAL(source->getAcceptedAckCount(), 2);
+            EXPECT_EQUAL(source->getPrefetchCreditCount(), 1);
+            EXPECT_EQUAL(next_level->getRequestCount(), scenario == "mshr_merge" ? 1 : 2);
+        }
+        else
+        {
+            cls.runSimulator(&dcache_sim);
+            EXPECT_EQUAL(source->getCompletedAckCount(), 3);
+            EXPECT_TRUE(source->getRetryCount() > 0);
+            EXPECT_EQUAL(source->getAcceptedAckCount(), 3);
+            EXPECT_EQUAL(next_level->getRequestCount(), 3);
+        }
+
+        EXPECT_EQUAL(olympia::DCacheTester::getActiveMSHRCount(*dcache), 0);
+        EXPECT_EQUAL(olympia::DCacheTester::getPendingDemandCount(*dcache), 0);
+    }
+    else
+    {
+        cls.runSimulator(&dcache_sim);
+        EXPECT_FILES_EQUAL(datafiles[0], "expected_output/" + datafiles[0] + ".EXPECTED");
+    }
 }
 
 int main(int argc, char** argv)

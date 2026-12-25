@@ -56,6 +56,7 @@ add_subdirectory(dispatch)
 add_subdirectory(execute)
 add_subdirectory(vector)
 add_subdirectory(lsu)
+add_subdirectory(prefetcher)
 
 target_include_directories(core_sim_engine PUBLIC "${CMAKE_CURRENT_BINARY_DIR}")
 add_dependencies(core_sim_engine git_version_target)
@@ -76,6 +77,7 @@ target_link_libraries(core INTERFACE
   execute
   vector
   lsu
+  prefetcher
 )
 
 if(EDM_ENABLED)

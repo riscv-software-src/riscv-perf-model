@@ -1,5 +1,8 @@
 #pragma once
 
+#include <algorithm>
+#include <vector>
+
 #include "CacheFuncModel.hpp"
 
 namespace olympia
@@ -32,14 +35,39 @@ namespace olympia
 
         void setMemRequest(const MemoryAccessInfoPtr & new_memory_access_info)
         {
-            memory_access_info_ = new_memory_access_info;
+            if (!memory_access_info_)
+            {
+                memory_access_info_ = new_memory_access_info;
+            }
+            addMemRequest(new_memory_access_info);
         }
 
         MemoryAccessInfoPtr & getMemRequest() { return memory_access_info_; }
 
+        bool addMemRequest(const MemoryAccessInfoPtr & memory_access_info)
+        {
+            if (!memory_access_info)
+            {
+                return false;
+            }
+
+            const auto request =
+                std::find(memory_accesses_.begin(), memory_accesses_.end(), memory_access_info);
+            if (request != memory_accesses_.end())
+            {
+                return false;
+            }
+
+            memory_accesses_.push_back(memory_access_info);
+            return true;
+        }
+
+        const std::vector<MemoryAccessInfoPtr> & getMemRequests() const { return memory_accesses_; }
+
       private:
         SimpleCacheLine line_fill_buffer_;
         MemoryAccessInfoPtr memory_access_info_;
+        std::vector<MemoryAccessInfoPtr> memory_accesses_;
         bool data_arrived_ = false;
     };
 } // namespace olympia

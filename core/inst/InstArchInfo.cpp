@@ -104,8 +104,8 @@ namespace olympia
             auto uop_gen_name = it->value().as_string();
             const auto itr = uop_gen_type_map.find(uop_gen_name);
             sparta_assert(itr != uop_gen_type_map.end(),
-                          "Unknown uop gen: " << uop_gen_name << " for inst: "
-                                              << jobj.at("mnemonic").as_string());
+                          "Unknown uop gen: " << uop_gen_name
+                                              << " for inst: " << jobj.at("mnemonic").as_string());
             uop_gen_ = itr->second;
         }
 

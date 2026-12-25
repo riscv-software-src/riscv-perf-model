@@ -11,14 +11,20 @@ namespace olympia
         l1_always_hit_(p->l1_always_hit),
         cache_line_size_(p->l1_line_size),
         num_mshr_entries_(p->mshr_entries),
+        pending_demand_queue_size_(p->pending_demand_queue_size),
         mshr_file_("mshr_file", p->mshr_entries, getClock()),
         mshr_entry_allocator_(
-            sparta::notNull(OlympiaAllocators::getOlympiaAllocators(n))->mshr_entry_allocator)
+            sparta::notNull(OlympiaAllocators::getOlympiaAllocators(n))->mshr_entry_allocator),
+        pending_demand_requests_("pending_demand_requests", p->pending_demand_queue_size,
+                                 getClock())
     {
         sparta_assert(num_mshr_entries_ > 0, "There must be atleast 1 MSHR entry");
 
         in_lsu_lookup_req_.registerConsumerHandler(
             CREATE_SPARTA_HANDLER_WITH_DATA(DCache, receiveMemReqFromLSU_, MemoryAccessInfoPtr));
+
+        in_prefetcher_req_.registerConsumerHandler(CREATE_SPARTA_HANDLER_WITH_DATA(
+            DCache, receiveMemReqFromPrefetcher_, MemoryAccessInfoPtr));
 
         in_l2cache_resp_.registerConsumerHandler(
             CREATE_SPARTA_HANDLER_WITH_DATA(DCache, receiveRespFromL2Cache_, MemoryAccessInfoPtr));
@@ -27,6 +33,7 @@ namespace olympia
             CREATE_SPARTA_HANDLER_WITH_DATA(DCache, getCreditsFromL2Cache_, uint32_t));
 
         in_lsu_lookup_req_.registerConsumerEvent(in_l2_cache_resp_receive_event_);
+        in_prefetcher_req_.registerConsumerEvent(in_l2_cache_resp_receive_event_);
         in_l2cache_resp_.registerConsumerEvent(in_l2_cache_resp_receive_event_);
         setupL1Cache_(p);
 
@@ -46,6 +53,7 @@ namespace olympia
                                                CREATE_SPARTA_HANDLER(DCache, handleDeallocate_));
 
         mshr_file_.enableCollection(n);
+        pending_demand_requests_.enableCollection(n);
     }
 
     void DCache::setupL1Cache_(const CacheParameterSet* p)
@@ -53,7 +61,8 @@ namespace olympia
         const uint32_t l1_line_size = p->l1_line_size;
         const uint32_t l1_size_kb = p->l1_size_kb;
         const uint32_t l1_associativity = p->l1_associativity;
-        l1_cache_.reset(new CacheFuncModel(getContainer(), l1_size_kb, l1_line_size, p->replacement_policy, l1_associativity));
+        l1_cache_.reset(new CacheFuncModel(getContainer(), l1_size_kb, l1_line_size,
+                                           p->replacement_policy, l1_associativity));
         addr_decoder_ = l1_cache_->getAddrDecoder();
     }
 
@@ -70,7 +79,7 @@ namespace olympia
     bool DCache::dataLookup_(const MemoryAccessInfoPtr & mem_access_info_ptr)
     {
         const InstPtr & inst_ptr = mem_access_info_ptr->getInstPtr();
-        uint64_t phyAddr = inst_ptr->getRAdr();
+        uint64_t phyAddr = inst_ptr ? inst_ptr->getRAdr() : mem_access_info_ptr->getPhyAddr();
 
         bool cache_hit = false;
 
@@ -105,7 +114,7 @@ namespace olympia
             ILOG("DL1 DCache MISS: phyAddr=0x" << std::hex << phyAddr);
             dl1_cache_misses_++;
 
-            if (inst_ptr->isStoreInst())
+            if (inst_ptr && inst_ptr->isStoreInst())
             {
                 ++dl1_store_tag_misses_;
             }
@@ -133,72 +142,85 @@ namespace olympia
         if (hit)
         {
             mem_access_info_ptr->setCacheState(MemoryAccessInfo::CacheState::HIT);
-            out_lsu_lookup_ack_.send(mem_access_info_ptr);
+            // Only send ack to LSU for instruction-backed requests
+            if (false == mem_access_info_ptr->isPrefetch())
+            {
+                out_lsu_lookup_ack_.send(mem_access_info_ptr);
+            }
+            else
+            {
+                // Prefetch request completed (cache hit) — return credit
+                out_prefetch_credits_.send(1);
+            }
             return;
         }
 
-        // Check MSHR Entries for address match
         const uint64_t block_addr = getBlockAddr(mem_access_info_ptr);
-        const auto & mshr_itb = mem_access_info_ptr->getMSHRInfoIterator();
-
-        if (mshr_itb.isValid())
+        const auto mshr_it = findMSHREntry_(block_addr);
+        if (mem_access_info_ptr->isPrefetch() && mshr_it.isValid())
         {
-            // This request already owns an MSHR entry: the LSU is replaying it
-            ++dl1_mshr_reaccess_misses_;
-        }
-        else if (mshr_file_.numFree() == 0)
-        {
-            ++dl1_mshr_full_rejects_;
-            // Should be Nack but miss should work for now
-            mem_access_info_ptr->setCacheState(MemoryAccessInfo::CacheState::MISS);
-            out_lsu_lookup_ack_.send(mem_access_info_ptr);
+            // A prefetch to an already outstanding line is redundant.
+            out_prefetch_credits_.send(1);
             return;
         }
-        else
+
+        if (mshr_it.isValid())
         {
-            // Would a line-based MSHR have merged this into an existing entry?
-            if (blockHasMSHR_(block_addr))
+            const bool already_owned = mem_access_info_ptr->getMSHRInfoIterator().isValid();
+            const bool added = (*mshr_it)->addMemRequest(mem_access_info_ptr);
+            mem_access_info_ptr->setMSHREntryInfoIterator(mshr_it);
+            mem_access_info_ptr->setCacheState(MemoryAccessInfo::CacheState::RELOAD);
+            if (added)
             {
                 ++dl1_mshr_would_merge_;
             }
+            else if (already_owned)
+            {
+                ++dl1_mshr_reaccess_misses_;
+            }
+
+            if (mem_access_info_ptr->getInstPtr()
+                && mem_access_info_ptr->getInstPtr()->isStoreInst())
+            {
+                (*mshr_it)->setModified(true);
+            }
+        }
+        else if (mshr_file_.numFree() > 0)
+        {
             ++dl1_mshr_allocations_;
             ILOG("Creating new MSHR Entry " << mem_access_info_ptr);
             allocateMSHREntry_(mem_access_info_ptr);
         }
-
-
-        const auto & mshr_it = mem_access_info_ptr->getMSHRInfoIterator();
-        const bool data_arrived = (*mshr_it)->isDataArrived();
-        const bool is_store_inst = mem_access_info_ptr->getInstPtr()->isStoreInst();
-
-        // All ST are considered Hit
-        if (is_store_inst)
+        else if (mem_access_info_ptr->isPrefetch())
         {
-            // Update Line fill buffer only if ST
-            ILOG("Write to Line fill buffer (ST), block address:0x" << std::hex << block_addr);
-            (*mshr_it)->setModified(true);
-            (*mshr_it)->setMemRequest(mem_access_info_ptr);
-            mem_access_info_ptr->setCacheState(MemoryAccessInfo::CacheState::HIT);
+            ++dl1_mshr_full_rejects_;
+            // A prefetch must not consume a demand-queue slot.
+            out_prefetch_credits_.send(1);
+            return;
         }
-        else if (data_arrived)
+        else if (pending_demand_requests_.size() < pending_demand_queue_size_)
         {
-            ILOG("Hit on Line fill buffer (LD), block address:0x" << std::hex << block_addr);
-            mem_access_info_ptr->setCacheState(MemoryAccessInfo::CacheState::HIT);
+            pending_demand_requests_.push(mem_access_info_ptr);
+            mem_access_info_ptr->setCacheState(MemoryAccessInfo::CacheState::RELOAD);
         }
         else
         {
-            // Enqueue Load in LMQ
-            ILOG("Load miss inst to LMQ; block address:0x" << std::hex << block_addr);
-            (*mshr_it)->setMemRequest(mem_access_info_ptr);
+            ++dl1_mshr_full_rejects_;
+            // MISS means DCache did not accept ownership; LSU must retry.
             mem_access_info_ptr->setCacheState(MemoryAccessInfo::CacheState::MISS);
         }
-        out_lsu_lookup_ack_.send(mem_access_info_ptr);
+
+        if (!mem_access_info_ptr->isPrefetch())
+        {
+            out_lsu_lookup_ack_.send(mem_access_info_ptr);
+        }
     }
 
     uint64_t DCache::getBlockAddr(const MemoryAccessInfoPtr & mem_access_info_ptr) const
     {
         const InstPtr & inst_ptr = mem_access_info_ptr->getInstPtr();
-        const auto & inst_target_addr = inst_ptr->getRAdr();
+        const auto inst_target_addr =
+            inst_ptr ? inst_ptr->getRAdr() : mem_access_info_ptr->getPhyAddr();
         return addr_decoder_->calcBlockAddr(inst_target_addr);
     }
 
@@ -219,23 +241,25 @@ namespace olympia
         {
             mem_access_info_ptr->setDataReady(true);
         }
+        else if (mem_access_info_ptr->getCacheState() == MemoryAccessInfo::CacheState::RELOAD)
+        {
+            ILOG("DCache owns outstanding miss at 0x"
+                 << std::hex << mem_access_info_ptr->getPhyAddr() << std::dec);
+        }
+        else if (mem_access_info_ptr->isPrefetch())
+        {
+            ILOG("Prefetch was dropped before reaching the data-read stage");
+        }
         else
         {
-            if (!l2cache_busy_)
-            {
-                out_l2cache_req_.send(mem_access_info_ptr);
-                l2cache_busy_ = true;
-            }
-            else
-            {
-                uev_mshr_request_.schedule(sparta::Clock::Cycle(1));
-            }
+            sparta_assert(
+                mem_access_info_ptr->getCacheState() == MemoryAccessInfo::CacheState::MISS,
+                "DCache request has no ownership or retry state: " << mem_access_info_ptr);
+            ILOG("DCache rejected miss for retry " << mem_access_info_ptr);
         }
-        out_lsu_lookup_ack_.send(mem_access_info_ptr);
     }
 
-
-    bool DCache::blockHasMSHR_(uint64_t block_addr) const
+    DCache::MSHREntryIterator DCache::findMSHREntry_(uint64_t block_addr) const
     {
         for (auto it = mshr_file_.begin(); it != mshr_file_.end(); ++it)
         {
@@ -251,10 +275,10 @@ namespace olympia
             const auto & original_req = entry->getMemRequest();
             if (original_req && getBlockAddr(original_req) == block_addr)
             {
-                return true;
+                return it;
             }
         }
-        return false;
+        return mshr_file_.end();
     }
 
     void DCache::mshrRequest_()
@@ -291,15 +315,27 @@ namespace olympia
         ILOG(mem_access_info_ptr << " in deallocate stage");
         if (mem_access_info_ptr->isRefill())
         {
-            const auto & mshr_it = mem_access_info_ptr->getMSHRInfoIterator();
-            if (mshr_it.isValid())
+            const auto mshr_it = mem_access_info_ptr->getMSHRInfoIterator();
+            sparta_assert(mshr_it.isValid(), "Refill reached DCache without an MSHR entry");
+            const auto requests = (*mshr_it)->getMemRequests();
+            for (const auto & request : requests)
             {
-                MemoryAccessInfoPtr dependant_load_inst = (*mshr_it)->getMemRequest();
-                out_lsu_lookup_ack_.send(dependant_load_inst);
+                request->setMSHREntryInfoIterator(mshr_file_.end());
+                if (request->isPrefetch())
+                {
+                    out_prefetch_credits_.send(1);
+                    continue;
+                }
 
-                ILOG("Removing mshr entry for " << mem_access_info_ptr);
-                mshr_file_.erase(mem_access_info_ptr->getMSHRInfoIterator());
+                request->setCacheState(MemoryAccessInfo::CacheState::HIT);
+                out_lsu_lookup_ack_.send(request);
             }
+
+            ILOG("Removing MSHR entry for address 0x"
+                 << std::hex << mem_access_info_ptr->getPhyAddr() << std::dec);
+            mshr_file_.erase(mshr_it);
+            admitPendingDemand_();
+            uev_mshr_request_.schedule(1);
             return;
         }
         ILOG("Deallocating pipeline for " << mem_access_info_ptr);
@@ -312,6 +348,13 @@ namespace olympia
         lsu_mem_access_info_ = memory_access_info_ptr;
     }
 
+    void DCache::receiveMemReqFromPrefetcher_(const MemoryAccessInfoPtr & memory_access_info_ptr)
+    {
+        ILOG("Received memory access request from Prefetcher " << memory_access_info_ptr);
+        in_l2_cache_resp_receive_event_.schedule();
+        prefetch_mem_access_info_ = memory_access_info_ptr;
+    }
+
     void DCache::receiveRespFromL2Cache_(const MemoryAccessInfoPtr & memory_access_info_ptr)
     {
         ILOG("Received cache refill " << memory_access_info_ptr);
@@ -319,17 +362,13 @@ namespace olympia
         memory_access_info_ptr->setIsRefill(true);
         l2_mem_access_info_ = memory_access_info_ptr;
         const auto & mshr_itb = memory_access_info_ptr->getMSHRInfoIterator();
-        if(mshr_itb.isValid()){
-            ILOG("Removing mshr entry for " << memory_access_info_ptr);
-            mshr_file_.erase(memory_access_info_ptr->getMSHRInfoIterator());
-        }
+        sparta_assert(mshr_itb.isValid(), "L2 response received without an MSHR entry");
+        (*mshr_itb)->setDataArrived(true);
         l2cache_busy_ = false;
         in_l2_cache_resp_receive_event_.schedule();
     }
 
-    void DCache::getCreditsFromL2Cache_(const uint32_t &ack) {
-        dcache_l2cache_credits_ += ack;
-    }
+    void DCache::getCreditsFromL2Cache_(const uint32_t & ack) { dcache_l2cache_credits_ += ack; }
 
     // MSHR Entry allocation in case of miss
     void DCache::allocateMSHREntry_(const MemoryAccessInfoPtr & mem_access_info_ptr)
@@ -341,6 +380,64 @@ namespace olympia
 
         const auto & it = mshr_file_.push_back(mshr_entry);
         mem_access_info_ptr->setMSHREntryInfoIterator(it);
+        mshr_entry->setMemRequest(mem_access_info_ptr);
+        mem_access_info_ptr->setCacheState(MemoryAccessInfo::CacheState::RELOAD);
+        if (mem_access_info_ptr->getInstPtr() && mem_access_info_ptr->getInstPtr()->isStoreInst())
+        {
+            mshr_entry->setModified(true);
+        }
+    }
+
+    void DCache::admitPendingDemand_()
+    {
+        while (!pending_demand_requests_.empty())
+        {
+            const MemoryAccessInfoPtr request = pending_demand_requests_.read(0);
+            if (request->getInstPtr() && request->getInstPtr()->getFlushedStatus())
+            {
+                pending_demand_requests_.pop();
+                continue;
+            }
+            sparta_assert(request->getInstPtr(),
+                          "The pending demand queue contains a prefetch request");
+
+            const uint64_t block_addr = getBlockAddr(request);
+            const auto mshr_it = findMSHREntry_(block_addr);
+            if (mshr_it.isValid())
+            {
+                pending_demand_requests_.pop();
+                const bool added = (*mshr_it)->addMemRequest(request);
+                request->setMSHREntryInfoIterator(mshr_it);
+                request->setCacheState(MemoryAccessInfo::CacheState::RELOAD);
+                if (added)
+                {
+                    ++dl1_mshr_would_merge_;
+                }
+                if (request->getInstPtr()->isStoreInst())
+                {
+                    (*mshr_it)->setModified(true);
+                }
+                continue;
+            }
+
+            if (dataLookup_(request))
+            {
+                pending_demand_requests_.pop();
+                request->setCacheState(MemoryAccessInfo::CacheState::HIT);
+                out_lsu_lookup_ack_.send(request);
+                continue;
+            }
+
+            if (mshr_file_.numFree() == 0)
+            {
+                break;
+            }
+
+            pending_demand_requests_.pop();
+            ++dl1_mshr_allocations_;
+            allocateMSHREntry_(request);
+            uev_mshr_request_.schedule(1);
+        }
     }
 
 } // namespace olympia

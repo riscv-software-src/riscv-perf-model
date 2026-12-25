@@ -49,8 +49,8 @@ namespace olympia
         {
             NO_ACCESS = 0,
             __FIRST = NO_ACCESS,
-            RELOAD,
-            MISS,
+            RELOAD, // DCache accepted the request and is waiting for the line.
+            MISS,   // A cache miss; DCache uses it to signal that the LSU must retry.
             HIT,
             NUM_STATES,
             __LAST = NUM_STATES
@@ -84,6 +84,7 @@ namespace olympia
             mmu_access_state_(MMUState::NO_ACCESS),
             cache_access_state_(CacheState::NO_ACCESS),
             cache_data_ready_(false),
+            is_refill_(false),
             src_(ArchUnit::NO_ACCESS),
             dest_(ArchUnit::NO_ACCESS),
             vaddr_(addr),
@@ -105,6 +106,11 @@ namespace olympia
 
         // This is a function which will be added in the SPARTA_ADDPAIRs API.
         uint64_t getInstUniqueID() const;
+
+        // Determine if this is an memory access from the prefetcher.
+        // The prefetcher will create an instruction-less access for
+        // now, but this should be more specific in the future.
+        bool isPrefetch() { return getInstPtr() == nullptr; }
 
         void setPhyAddrStatus(bool is_ready) { phy_addr_ready_ = is_ready; }
 

@@ -23,13 +23,13 @@ def parse_args(argv):
     return parser.parse_args(argv)
 
 plot_items = [
-    "top.cpu.core0.rob.stats.ipc",
-    "top.cpu.core0.dispatch.stats.stall_not_stalled",
-    "top.cpu.core0.dispatch.stats.stall_rob_full",
-    "top.cpu.core0.dispatch.stats.stall_int_busy",
-    "top.cpu.core0.dispatch.stats.stall_float_busy",
-    "top.cpu.core0.dispatch.stats.stall_lsu_busy",
-    "top.cpu.core0.dispatch.stats.stall_br_busy",
+    "top.cpu.core0.rob.ipc",
+    "top.cpu.core0.dispatch.stall_not_stalled",
+    "top.cpu.core0.dispatch.stall_rob_full",
+    "top.cpu.core0.dispatch.stall_int_busy",
+    "top.cpu.core0.dispatch.stall_float_busy",
+    "top.cpu.core0.dispatch.stall_lsu_busy",
+    "top.cpu.core0.dispatch.stall_br_busy",
 ]
 
 
@@ -44,7 +44,7 @@ def main():
         # Use the total number of retired instructions as the x-axis.  Sparta
         # exports leading metadata rows as '#' comments before the CSV header.
         ts = pd.read_csv(
-            csv, comment="#", index_col="top.cpu.core0.rob.stats.total_number_retired"
+            csv, comment="#", index_col="top.cpu.core0.rob.total_number_retired"
         )
 
         # Convert the retired instructions per interval into a cumulative count.

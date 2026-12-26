@@ -7,26 +7,26 @@ from unittest import mock
 from reports.plot_ts import parse_args
 
 
-INDEX_COLUMN = "top.cpu.core0.rob.stats.total_number_retired"
+INDEX_COLUMN = "top.cpu.core0.rob.total_number_retired"
 PLOT_COLUMNS = [
-    "top.cpu.core0.rob.stats.ipc",
-    "top.cpu.core0.dispatch.stats.stall_not_stalled",
-    "top.cpu.core0.dispatch.stats.stall_rob_full",
-    "top.cpu.core0.dispatch.stats.stall_int_busy",
-    "top.cpu.core0.dispatch.stats.stall_float_busy",
-    "top.cpu.core0.dispatch.stats.stall_lsu_busy",
-    "top.cpu.core0.dispatch.stats.stall_br_busy",
+    "top.cpu.core0.rob.ipc",
+    "top.cpu.core0.dispatch.stall_not_stalled",
+    "top.cpu.core0.dispatch.stall_rob_full",
+    "top.cpu.core0.dispatch.stall_int_busy",
+    "top.cpu.core0.dispatch.stall_float_busy",
+    "top.cpu.core0.dispatch.stall_lsu_busy",
+    "top.cpu.core0.dispatch.stall_br_busy",
 ]
 RETIRED_PER_INTERVAL = [10, 20, 30]
 CUMULATIVE_RETIRED = [10, 30, 60]
 SERIES_VALUES = {
-    "top.cpu.core0.rob.stats.ipc": [1.0, 2.0, 3.0],
-    "top.cpu.core0.dispatch.stats.stall_not_stalled": [4.0, 5.0, 6.0],
-    "top.cpu.core0.dispatch.stats.stall_rob_full": [7.0, 8.0, 9.0],
-    "top.cpu.core0.dispatch.stats.stall_int_busy": [10.0, 11.0, 12.0],
-    "top.cpu.core0.dispatch.stats.stall_float_busy": [13.0, 14.0, 15.0],
-    "top.cpu.core0.dispatch.stats.stall_lsu_busy": [16.0, 17.0, 18.0],
-    "top.cpu.core0.dispatch.stats.stall_br_busy": [19.0, 20.0, 21.0],
+    "top.cpu.core0.rob.ipc": [1.0, 2.0, 3.0],
+    "top.cpu.core0.dispatch.stall_not_stalled": [4.0, 5.0, 6.0],
+    "top.cpu.core0.dispatch.stall_rob_full": [7.0, 8.0, 9.0],
+    "top.cpu.core0.dispatch.stall_int_busy": [10.0, 11.0, 12.0],
+    "top.cpu.core0.dispatch.stall_float_busy": [13.0, 14.0, 15.0],
+    "top.cpu.core0.dispatch.stall_lsu_busy": [16.0, 17.0, 18.0],
+    "top.cpu.core0.dispatch.stall_br_busy": [19.0, 20.0, 21.0],
 }
 
 
@@ -124,12 +124,12 @@ class PlotTimeSeriesMain(unittest.TestCase):
 
         self._assert_expected_series(series)
         self.assertEqual(
-            series["top.cpu.core0.rob.stats.ipc"][1],
-            SERIES_VALUES["top.cpu.core0.rob.stats.ipc"],
+            series["top.cpu.core0.rob.ipc"][1],
+            SERIES_VALUES["top.cpu.core0.rob.ipc"],
         )
         self.assertEqual(
-            series["top.cpu.core0.dispatch.stats.stall_rob_full"][1],
-            SERIES_VALUES["top.cpu.core0.dispatch.stats.stall_rob_full"],
+            series["top.cpu.core0.dispatch.stall_rob_full"][1],
+            SERIES_VALUES["top.cpu.core0.dispatch.stall_rob_full"],
         )
 
     def test_two_comment_metadata_rows(self):

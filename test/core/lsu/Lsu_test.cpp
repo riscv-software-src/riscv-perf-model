@@ -52,6 +52,16 @@ class olympia::LSUTester
         EXPECT_EQUAL(lsu.complete_stage_, 6);
     }
 
+    bool is_speculative_load_exec_enabled(const olympia::LSU & lsu) const
+    {
+        return lsu.allow_speculative_load_exec_;
+    }
+
+    void test_queues_drained(olympia::LSU & lsu) const
+    {
+        EXPECT_EQUAL(lsu.ldst_inst_queue_.size(), 0);
+        EXPECT_EQUAL(lsu.replay_buffer_.size(), 0);
+    }
 };
 
 const char USAGE[] =
@@ -107,6 +117,13 @@ void runTest(int argc, char **argv)
     olympia::LSU *my_lsu = root_node->getChild("cpu.core0.lsu")->getResourceAs<olympia::LSU*>();
     olympia::LSUTester lsupipe_tester;
     lsupipe_tester.test_pipeline_stages(*my_lsu);
+
+    if (lsupipe_tester.is_speculative_load_exec_enabled(*my_lsu))
+    {
+        cls.runSimulator(&sim);
+        lsupipe_tester.test_queues_drained(*my_lsu);
+        return;
+    }
 
     if(my_lsu->allowDataForwardingEX()) {
         // Data forwarding enabled case

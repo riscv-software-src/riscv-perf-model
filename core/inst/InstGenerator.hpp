@@ -35,62 +35,64 @@ namespace olympia
      */
     class InstGenerator
     {
-    public:
-        InstGenerator(sparta::log::MessageSource & info_logger, MavisType * mavis_facade) :
+      public:
+        InstGenerator(sparta::log::MessageSource & info_logger, MavisType* mavis_facade) :
             info_logger_(info_logger),
-            mavis_facade_(mavis_facade) {}
+            mavis_facade_(mavis_facade)
+        {
+        }
+
         virtual ~InstGenerator() {}
-        virtual InstPtr getNextInst(const sparta::Clock * clk) = 0;
-        static std::unique_ptr<InstGenerator> createGenerator(sparta::log::MessageSource & info_logger,
-                                                              MavisType * mavis_facade,
-                                                              const std::string & filename, const bool skip_nonuser_mode , const std::string & edm_name = "", const std::string & edm_backend_config_file = ""
-                                                              );
+
+        virtual InstPtr getNextInst(const sparta::Clock* clk) = 0;
+        static std::unique_ptr<InstGenerator>
+        createGenerator(sparta::log::MessageSource & info_logger, MavisType* mavis_facade,
+                        const std::string & filename, const bool skip_nonuser_mode,
+                        const std::string & edm_name = "",
+                        const std::string & edm_backend_config_file = "");
         virtual bool isDone() const = 0;
         virtual void reset(const InstPtr &, const bool) = 0;
 
-    protected:
+      protected:
         sparta::log::MessageSource & info_logger_;
-        MavisType * mavis_facade_ = nullptr;
-        uint64_t    unique_id_ = 0;
-        uint64_t    program_id_ = 1;
+        MavisType* mavis_facade_ = nullptr;
+        uint64_t unique_id_ = 0;
+        uint64_t program_id_ = 1;
     };
 
     // Generates instructions from a JSON file
     class JSONInstGenerator : public InstGenerator
     {
-    public:
-        JSONInstGenerator(sparta::log::MessageSource & info_logger,
-                          MavisType * mavis_facade,
+      public:
+        JSONInstGenerator(sparta::log::MessageSource & info_logger, MavisType* mavis_facade,
                           const std::string & filename);
-        InstPtr getNextInst(const sparta::Clock * clk) override final;
+        InstPtr getNextInst(const sparta::Clock* clk) override final;
 
         bool isDone() const override final;
         void reset(const InstPtr &, const bool) override final;
 
-
-    private:
-        boost::json::array  jobj_;
-        uint64_t            curr_inst_index_ = 0;
-        uint64_t            n_insts_ = 0;
+      private:
+        boost::json::array jobj_;
+        uint64_t curr_inst_index_ = 0;
+        uint64_t n_insts_ = 0;
     };
 
     // Generates instructions from an STF Trace file
     class TraceInstGenerator : public InstGenerator
     {
-    public:
+      public:
         // Creates a TraceInstGenerator with the given mavis facade
         // and filename.  The parameter skip_nonuser_mode allows the
         // trace generator to skip system instructions if present
-        TraceInstGenerator(sparta::log::MessageSource & info_logger,
-                           MavisType * mavis_facade,
-                           const std::string & filename,
-                           const bool skip_nonuser_mode);
+        TraceInstGenerator(sparta::log::MessageSource & info_logger, MavisType* mavis_facade,
+                           const std::string & filename, const bool skip_nonuser_mode);
 
-        InstPtr getNextInst(const sparta::Clock * clk) override final;
+        InstPtr getNextInst(const sparta::Clock* clk) override final;
 
         bool isDone() const override final;
         void reset(const InstPtr &, const bool) override final;
-    private:
+
+      private:
         std::unique_ptr<stf::STFInstReader> reader_;
 
         // Always points to the *next* stf inst
@@ -105,7 +107,9 @@ namespace olympia
         // Create an EDMInstGenerator with the mavis facade and
         // the filename - that is the workload, to be passed onto
         // the backend
-        EDMInstGenerator(sparta::log::MessageSource & info_logger, MavisType* mavis_facade, const std::string & filename, const std::string & edm_name, const std::string & backend_config_file);
+        EDMInstGenerator(sparta::log::MessageSource & info_logger, MavisType* mavis_facade,
+                         const std::string & filename, const std::string & edm_name,
+                         const std::string & backend_config_file);
 
         InstPtr getNextInst(const sparta::Clock* clk) override final;
 
@@ -118,7 +122,8 @@ namespace olympia
         void onDropStore(const InstPtr & inst);
 
       private:
-        void saveCheckpoint_(const edm::InstructionInfo & info, const edm::SteeringDecision & decision);
+        void saveCheckpoint_(const edm::InstructionInfo & info,
+                             const edm::SteeringDecision & decision);
 
         edm::SteeringDecision evaluateRules_(const edm::Addr next_pc_);
 
@@ -127,4 +132,4 @@ namespace olympia
         std::deque<edm::EDMCheckpoint> checkpoint_queue_;
     };
 #endif
-}
+} // namespace olympia

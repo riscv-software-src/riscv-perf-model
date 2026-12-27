@@ -18,8 +18,7 @@ namespace olympia
         std::stringstream str;
         for (auto inst : inst_grp)
         {
-            str << next << HEX8(inst->getPC())
-                << " UID(" << inst->getUniqueID() << ") "
+            str << next << HEX8(inst->getPC()) << " UID(" << inst->getUniqueID() << ") "
                 << " PID(" << inst->getProgramID() << ") "
                 << " " << inst->getMnemonic();
             next = ", ";
@@ -31,4 +30,4 @@ namespace olympia
     {
         return os << *inst_grp_ptr;
     }
-}
+} // namespace olympia

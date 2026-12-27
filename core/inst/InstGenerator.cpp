@@ -7,20 +7,19 @@
 
 namespace olympia
 {
-    std::unique_ptr<InstGenerator> InstGenerator::createGenerator(sparta::log::MessageSource & info_logger,
-                                                                  MavisType* mavis_facade,
-                                                                  const std::string & filename,
-								  const bool skip_nonuser_mode,
-                                                                  const std::string & backend,
-                                                                  const std::string & edm_backend_config_file
-                                                                  )
+    std::unique_ptr<InstGenerator>
+    InstGenerator::createGenerator(sparta::log::MessageSource & info_logger,
+                                   MavisType* mavis_facade, const std::string & filename,
+                                   const bool skip_nonuser_mode, const std::string & backend,
+                                   const std::string & edm_backend_config_file)
     {
         const std::string json_ext = "json";
         if ((filename.size() > json_ext.size())
             && filename.substr(filename.size() - json_ext.size()) == json_ext)
         {
             std::cout << "olympia: JSON file input detected" << std::endl;
-            return std::unique_ptr<InstGenerator>(new JSONInstGenerator(info_logger, mavis_facade, filename));
+            return std::unique_ptr<InstGenerator>(
+                new JSONInstGenerator(info_logger, mavis_facade, filename));
         }
 
         const std::string stf_ext = "stf"; // Should cover both zstf and stf
@@ -31,8 +30,8 @@ namespace olympia
             return std::unique_ptr<InstGenerator>(
                 new TraceInstGenerator(info_logger, mavis_facade, filename, skip_nonuser_mode));
         }
-    
-    #ifdef EDM_ENABLED
+
+#ifdef EDM_ENABLED
 
         const std::string elf_ext = "elf";
         if ((filename.size() > elf_ext.size())
@@ -42,19 +41,18 @@ namespace olympia
             return std::unique_ptr<EDMInstGenerator>(new EDMInstGenerator(
                 info_logger, mavis_facade, filename, backend, edm_backend_config_file));
         }
-    #endif
+#endif
 
         // Dunno what it is...
-        sparta_assert(false, "Unknown file extension for '" << filename
-                                                            << "'.  Expected .json, .[z]stf or elf");
+        sparta_assert(false, "Unknown file extension for '"
+                                 << filename << "'.  Expected .json, .[z]stf or elf");
         return nullptr;
     }
 
     ////////////////////////////////////////////////////////////////////////////////
     // JSON Inst Generator
     JSONInstGenerator::JSONInstGenerator(sparta::log::MessageSource & info_logger,
-                                         MavisType* mavis_facade,
-                                         const std::string & filename) :
+                                         MavisType* mavis_facade, const std::string & filename) :
         InstGenerator(info_logger, mavis_facade)
     {
         std::ifstream fs;
@@ -81,13 +79,13 @@ namespace olympia
         // Validate that the saved index is within bounds
         sparta_assert(saved_index < n_insts_,
                       "Rewind index " << saved_index << " is out of bounds for JSON trace with "
-                      << n_insts_ << " instructions.");
+                                      << n_insts_ << " instructions.");
 
         curr_inst_index_ = saved_index;
         program_id_ = inst_ptr->getProgramID();
 
-        ILOG("Rewinding JSON trace to instruction pid:" << program_id_
-             << " uid:" << inst_ptr->getUniqueID() << " index:" << curr_inst_index_
+        ILOG("Rewinding JSON trace to instruction pid:"
+             << program_id_ << " uid:" << inst_ptr->getUniqueID() << " index:" << curr_inst_index_
              << (skip ? " (skipping to next)" : " (inclusive)"));
 
         if (skip)
@@ -125,9 +123,10 @@ namespace olympia
                                        const mavis::InstMetaData::OperandFieldID operand_field_id,
                                        const mavis::InstMetaData::OperandTypes operand_type)
             {
-                if (const auto it = jinst.find(key);  it != jinst.end())
+                if (const auto it = jinst.find(key); it != jinst.end())
                 {
-                    operands.addElement(operand_field_id, operand_type, boost::json::value_to<uint64_t>(it->value()));
+                    operands.addElement(operand_field_id, operand_type,
+                                        boost::json::value_to<uint64_t>(it->value()));
                 }
             };
 
@@ -167,8 +166,7 @@ namespace olympia
 
             if (const auto it = jinst.find("vaddr"); it != jinst.end())
             {
-                uint64_t vaddr =
-                    std::strtoull(it->value().as_string().c_str(), nullptr, 0);
+                uint64_t vaddr = std::strtoull(it->value().as_string().c_str(), nullptr, 0);
                 inst->setTargetVAddr(vaddr);
             }
 
@@ -176,8 +174,7 @@ namespace olympia
             if (const auto it = jinst.find("vtype"); it != jinst.end())
             {
                 // immediate, so decode from hex
-                uint64_t vtype =
-                    std::strtoull(it->value().as_string().c_str(), nullptr, 0);
+                uint64_t vtype = std::strtoull(it->value().as_string().c_str(), nullptr, 0);
                 std::string binaryString = std::bitset<32>(vtype).to_string();
                 uint32_t sew = std::pow(2, std::stoi(binaryString.substr(26, 3), nullptr, 2)) * 8;
                 uint32_t lmul = std::pow(2, std::stoi(binaryString.substr(29, 3), nullptr, 2));
@@ -214,8 +211,7 @@ namespace olympia
     ////////////////////////////////////////////////////////////////////////////////
     // STF Inst Generator
     TraceInstGenerator::TraceInstGenerator(sparta::log::MessageSource & info_logger,
-                                           MavisType* mavis_facade,
-                                           const std::string & filename,
+                                           MavisType* mavis_facade, const std::string & filename,
                                            const bool skip_nonuser_mode) :
         InstGenerator(info_logger, mavis_facade)
     {
@@ -257,15 +253,15 @@ namespace olympia
         // have been read since this instruction was fetched, the iterator becomes invalid
         sparta_assert(saved_it.valid(),
                       "Rewind iterator is no longer valid for instruction uid:"
-                      << inst_ptr->getUniqueID() << " pid:" << inst_ptr->getProgramID()
-                      << " - instruction has moved outside the STF buffer window. "
-                      << "Consider increasing the STF buffer size (currently 4096).");
+                          << inst_ptr->getUniqueID() << " pid:" << inst_ptr->getProgramID()
+                          << " - instruction has moved outside the STF buffer window. "
+                          << "Consider increasing the STF buffer size (currently 4096).");
 
         next_it_ = saved_it;
         program_id_ = inst_ptr->getProgramID();
 
-        ILOG("Rewinding STF trace to instruction pid:" << program_id_
-             << " uid:" << inst_ptr->getUniqueID()
+        ILOG("Rewinding STF trace to instruction pid:"
+             << program_id_ << " uid:" << inst_ptr->getUniqueID()
              << (skip ? " (skipping to next)" : " (inclusive)"));
 
         if (skip)
@@ -322,7 +318,7 @@ namespace olympia
     }
 
 #ifdef EDM_ENABLED
-    
+
     EDMInstGenerator::EDMInstGenerator(sparta::log::MessageSource & info_logger,
                                        MavisType* mavis_facade, const std::string & filename,
                                        const std::string & edm_name,
@@ -351,15 +347,14 @@ namespace olympia
         case edm::SteeringDecision::Action::STEP_WITH_OVERRIDE:
             info = edm_->stepWithOverridePc(0, 0, *decision.override_pc);
             break;
-        } 
+        }
 
-        // If the opcode is 0, we stall the fetch - most probably 
+        // If the opcode is 0, we stall the fetch - most probably
         // a page fault has occurred
         if (SPARTA_EXPECT_FALSE(info.isUndecodable()))
         {
-            ILOG("EDM returned undecodable event at PC=0x"
-                 << std::hex << info.getPC() << std::dec
-                 << " iss_uid=" << info.getIssUid());
+            ILOG("EDM returned undecodable event at PC=0x" << std::hex << info.getPC() << std::dec
+                                                           << " iss_uid=" << info.getIssUid());
             return nullptr;
         }
 
@@ -404,9 +399,9 @@ namespace olympia
         }
         catch (std::exception & excpt)
         {
-            std::cerr << "ERROR: Mavis failed decoding: 0x" << std::hex << info.getOpcode() << " PC: 0x"
-                      << info.getPC() << " iss_uid: " << info.getIssUid() << " err: " << excpt.what()
-                      << std::endl;
+            std::cerr << "ERROR: Mavis failed decoding: 0x" << std::hex << info.getOpcode()
+                      << " PC: 0x" << info.getPC() << " iss_uid: " << info.getIssUid()
+                      << " err: " << excpt.what() << std::endl;
             throw;
         }
     }
@@ -460,8 +455,8 @@ namespace olympia
         cp.core_id = 0;
         cp.hart_id = 0;
         // unique_id_ is the id of the last instruction that we produced the inst being
-        // hand out will be unique_id_ + 1. This needs to be recorded or else the checkpoint will be out of sync  
-        // checkpoint's olympia_inst_uid matches inst->getUniqueID().
+        // hand out will be unique_id_ + 1. This needs to be recorded or else the checkpoint will be
+        // out of sync checkpoint's olympia_inst_uid matches inst->getUniqueID().
         cp.olympia_inst_uid = unique_id_ + 1;
         cp.iss_uid = info.getIssUid();
         cp.branch_pc = info.getPC();
@@ -475,7 +470,8 @@ namespace olympia
     {
         // TODO:  implement this full - add the yaml configuration
         // for now always step normally.
-        return edm::SteeringDecision{edm::SteeringDecision::Action::STEP_NORMAL, std::nullopt, false};
+        return edm::SteeringDecision{edm::SteeringDecision::Action::STEP_NORMAL, std::nullopt,
+                                     false};
     }
 
     void EDMInstGenerator::onRetire(const InstPtr & inst)
@@ -483,18 +479,19 @@ namespace olympia
         const uint64_t iss_uid = inst->getRewindIterator<uint64_t>();
         edm_->commitInstruction(0, 0, iss_uid);
 
-        while(checkpoint_queue_.size() > 1  && checkpoint_queue_.front().iss_uid < iss_uid)
+        while (checkpoint_queue_.size() > 1 && checkpoint_queue_.front().iss_uid < iss_uid)
         {
             checkpoint_queue_.pop_front();
         }
-   }
+    }
 
     void EDMInstGenerator::onFlush(const InstPtr & inst)
     {
-        // The ROB::handleFlus_ runs before Fetch::flushFetch_ in the same FLush 
-        // phase and Fetch::flushFetch_ calls reset(flush_inst) which requires 
-        // the checkpoint for flush_inst. Erasing the inst on flush pulls the checkpoint out from reset() so it errors out on some workloads
-        // The instructions itself is trimmed in the retire, we can noop flush
+        // The ROB::handleFlus_ runs before Fetch::flushFetch_ in the same FLush
+        // phase and Fetch::flushFetch_ calls reset(flush_inst) which requires
+        // the checkpoint for flush_inst. Erasing the inst on flush pulls the checkpoint out from
+        // reset() so it errors out on some workloads The instructions itself is trimmed in the
+        // retire, we can noop flush
         (void)inst;
     }
 

@@ -74,18 +74,15 @@ namespace olympia
 
 #ifdef EDM_ENABLED
 
-        void setEDMGenerator(EDMInstGenerator* edm_gen_)
-        {
-            edm_generator_ = edm_gen_;
-        }
+        void setEDMGenerator(EDMInstGenerator* edm_gen_) { edm_generator_ = edm_gen_; }
 
-        void notifyRetire(const PtrType & self); 
+        void notifyRetire(const PtrType & self);
 
-        void notifyStoreCommit(const PtrType & self); 
+        void notifyStoreCommit(const PtrType & self);
 
-        void notifyStoreDrop(const PtrType & self); 
+        void notifyStoreDrop(const PtrType & self);
 
-        void notifyFlush(const PtrType & self); 
+        void notifyFlush(const PtrType & self);
 #endif
 
         /*!
@@ -238,10 +235,7 @@ namespace olympia
         // ROB target information
         void setTargetROB(bool tgt = true) { rob_targeted_ = tgt; }
 
-        bool isTargetROB() const
-        {
-            return rob_targeted_;
-        }
+        bool isTargetROB() const { return rob_targeted_; }
 
         // Opcode information
         std::string getMnemonic() const { return opcode_info_->getMnemonic(); }
@@ -251,7 +245,10 @@ namespace olympia
         uint32_t getOpCode() const { return static_cast<uint32_t>(opcode_info_->getOpcode()); }
 
         // Get the data size in bytes
-        uint32_t getMemAccessSize() const { return static_cast<uint32_t>(opcode_info_->getDataSize() / 8); }  // opcode_info's data size is in bits
+        uint32_t getMemAccessSize() const
+        {
+            return static_cast<uint32_t>(opcode_info_->getDataSize() / 8);
+        } // opcode_info's data size is in bits
 
         mavis::InstructionUniqueID getMavisUid() const
         {
@@ -266,10 +263,7 @@ namespace olympia
             return opcode_info_->getSourceOpInfoList();
         }
 
-        const OpInfoList & getDestOpInfoList() const
-        {
-            return opcode_info_->getDestOpInfoList();
-        }
+        const OpInfoList & getDestOpInfoList() const { return opcode_info_->getDestOpInfoList(); }
 
         const RenameData::DestOpInfoWithRegfileList & getDestOpInfoListWithRegfile() const
         {
@@ -291,8 +285,7 @@ namespace olympia
         bool hasZeroRegDest() const
         {
             return std::any_of(getDestOpInfoList().begin(), getDestOpInfoList().end(),
-                               [](const auto & elem)
-                               { return elem.field_value == 0; });
+                               [](const auto & elem) { return elem.field_value == 0; });
         }
 
         uint64_t getImmediate() const
@@ -369,7 +362,6 @@ namespace olympia
 
             getRenameData().addSource(std::forward<RenameData::Reg>(reg));
         }
-
 
         // Static instruction information
         bool isStoreInst() const { return is_store_; }
@@ -496,14 +488,14 @@ namespace olympia
         mavis::OpcodeInfo::PtrType opcode_info_;
         InstArchInfo::PtrType inst_arch_info_;
 
-    #ifdef EDM_ENABLED
+#ifdef EDM_ENABLED
         EDMInstGenerator* edm_generator_ = nullptr;
-    #endif
+#endif
 
         // Handy list that extends Mavis' opcode info with register
         // file type.
         RenameData::DestOpInfoWithRegfileList dest_opcode_info_with_reg_file_;
-        RenameData::SrcOpInfoWithRegfileList  src_opcode_info_with_reg_file_;
+        RenameData::SrcOpInfoWithRegfileList src_opcode_info_with_reg_file_;
 
         sparta::memory::addr_t inst_pc_ = 0; // Instruction's PC
         sparta::memory::addr_t target_vaddr_ =

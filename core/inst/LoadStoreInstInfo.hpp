@@ -35,8 +35,9 @@ namespace olympia
         {
             READY = 0, // Ready to be issued
             __FIRST = READY,
-            ISSUED,    // On the flight somewhere inside Load/Store Pipe
-            NOT_READY, // Not ready to be issued
+            ISSUED,            // On the flight somewhere inside Load/Store Pipe
+            NOT_READY,         // Not ready to be issued
+            WAITING_FOR_CACHE, // DCache accepted the miss; wait for its completion ack
             NUM_STATES,
             __LAST = NUM_STATES
         };
@@ -51,7 +52,8 @@ namespace olympia
         LoadStoreInstInfo(const MemoryAccessInfoPtr & info_ptr) :
             mem_access_info_ptr_(info_ptr),
             rank_(IssuePriority::LOWEST),
-            state_(IssueState::NOT_READY)
+            state_(IssueState::NOT_READY),
+            in_ready_queue_(false)
         {
         }
 
@@ -73,9 +75,10 @@ namespace olympia
 
         // Get the mnemonic of the instruction this load/store is
         // associated.  Will return <unassoc> if not associated
-        std::string getMnemonic() const {
-            return (mem_access_info_ptr_ != nullptr ?
-                    mem_access_info_ptr_->getMnemonic() : "<unassoc>");
+        std::string getMnemonic() const
+        {
+            return (mem_access_info_ptr_ != nullptr ? mem_access_info_ptr_->getMnemonic()
+                                                    : "<unassoc>");
         }
 
         void setPriority(const IssuePriority & rank) { rank_.setValue(rank); }
@@ -186,6 +189,9 @@ namespace olympia
         case LoadStoreInstInfo::IssueState::NOT_READY:
             os << "(not_ready)";
             break;
+        case LoadStoreInstInfo::IssueState::WAITING_FOR_CACHE:
+            os << "(waiting_for_cache)";
+            break;
         case LoadStoreInstInfo::IssueState::NUM_STATES:
             throw sparta::SpartaException("NUM_STATES cannot be a valid enum state.");
         }
@@ -219,18 +225,20 @@ namespace olympia
      */
     class LoadStoreInstInfoPair : public sparta::PairDefinition<LoadStoreInstInfo>
     {
-    public:
-
-        // The SPARTA_ADDPAIRs APIs must be called during the construction of the PairDefinition class
-        LoadStoreInstInfoPair() : sparta::PairDefinition<LoadStoreInstInfo>() {
+      public:
+        // The SPARTA_ADDPAIRs APIs must be called during the construction of the PairDefinition
+        // class
+        LoadStoreInstInfoPair() : sparta::PairDefinition<LoadStoreInstInfo>()
+        {
             SPARTA_INVOKE_PAIRS(LoadStoreInstInfo);
         }
-        SPARTA_REGISTER_PAIRS(SPARTA_ADDPAIR("DID",       &LoadStoreInstInfo::getInstUniqueID),  // Used by Argos to color code
-                              SPARTA_ADDPAIR("uid",       &LoadStoreInstInfo::getInstUniqueID),
-                              SPARTA_ADDPAIR("mnemonic",  &LoadStoreInstInfo::getMnemonic),
-                              SPARTA_ADDPAIR("pri:",      &LoadStoreInstInfo::getPriority),
-                              SPARTA_ADDPAIR("state",     &LoadStoreInstInfo::getState))
+        SPARTA_REGISTER_PAIRS(
+            SPARTA_ADDPAIR("DID",
+                           &LoadStoreInstInfo::getInstUniqueID), // Used by Argos to color code
+            SPARTA_ADDPAIR("uid", &LoadStoreInstInfo::getInstUniqueID),
+            SPARTA_ADDPAIR("mnemonic", &LoadStoreInstInfo::getMnemonic),
+            SPARTA_ADDPAIR("pri:", &LoadStoreInstInfo::getPriority),
+            SPARTA_ADDPAIR("state", &LoadStoreInstInfo::getState))
     };
-
 
 } // namespace olympia

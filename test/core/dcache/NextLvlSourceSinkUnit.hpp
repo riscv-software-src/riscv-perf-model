@@ -33,9 +33,12 @@ namespace dcache_test
                 NextLvlSourceSinkUnit, sinkInst_, olympia::MemoryAccessInfoPtr));
         }
 
+        uint32_t getRequestCount() const { return request_count_; }
+
       private:
         void sinkInst_(const olympia::MemoryAccessInfoPtr & mem_access_info_ptr)
         {
+            ++request_count_;
             ILOG("Instruction: '" << mem_access_info_ptr->getInstPtr() << "' sinked");
 
             out_biu_resp_.send(mem_access_info_ptr, 2 * sink_latency_);
@@ -49,5 +52,6 @@ namespace dcache_test
 
         std::string purpose_;
         sparta::Clock::Cycle sink_latency_;
+        uint32_t request_count_ = 0;
     };
 } // namespace dcache_test

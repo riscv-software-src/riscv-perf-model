@@ -113,7 +113,7 @@ foreach(target core core_utils)
   target_link_libraries(${target} INTERFACE olympia_common olympia_options)
 endforeach()
 
-foreach(target core_cpu core_inst core_instgen core_memory core_rob core_preloader core_sim_engine fetch decode rename dispatch execute vector lsu mss)
+foreach(target core_cpu core_inst core_instgen core_memory core_rob core_preloader core_sim_engine fetch decode rename dispatch execute vector lsu prefetcher mss)
   target_link_libraries(${target} PUBLIC olympia_common olympia_options)
 endforeach()
 

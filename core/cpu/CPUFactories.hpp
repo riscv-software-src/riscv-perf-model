@@ -22,6 +22,7 @@
 #include "rob/ROB.hpp"
 #include "cpu/FlushManager.hpp"
 #include "preloader/Preloader.hpp"
+#include "prefetcher/Prefetcher.hpp"
 #include "decode/MavisUnit.hpp"
 #include "execute/IssueQueue.hpp"
 
@@ -106,6 +107,10 @@ namespace olympia{
         //! \brief Resource Factory to build a Preloader Unit
         sparta::ResourceFactory<olympia::Preloader,
                                 olympia::Preloader::PreloaderParameterSet> preloader_rf;
+
+        //! \brief Resource Factory to build a Prefetcher Unit
+        sparta::ResourceFactory<olympia::Prefetcher,
+                                olympia::Prefetcher::PrefetcherParameterSet> prefetcher_rf;
 
         // //! \brief Resource Factory to build a IssueQueue Unit
         // sparta::ResourceFactory<olympia::IssueQueue,

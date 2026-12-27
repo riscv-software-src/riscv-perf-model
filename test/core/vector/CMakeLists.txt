@@ -34,6 +34,10 @@ file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/vstore.json ${CMAKE_CURRENT_BINARY_
 file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/vfirst.json ${CMAKE_CURRENT_BINARY_DIR}/vfirst.json SYMBOLIC)
 file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/vmv4r.json  ${CMAKE_CURRENT_BINARY_DIR}/vmv4r.json SYMBOLIC)
 
+file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/vsetivli_vaddvv_vl12_e8m1.json ${CMAKE_CURRENT_BINARY_DIR}/vsetivli_vaddvv_vl12_e8m1.json SYMBOLIC)
+file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/vsetivli_vaddvv_vl136_e8m2.json ${CMAKE_CURRENT_BINARY_DIR}/vsetivli_vaddvv_vl136_e8m2.json SYMBOLIC)
+file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/vsetivli_vwaddvv_vl100_e8m1.json ${CMAKE_CURRENT_BINARY_DIR}/vsetivli_vwaddvv_vl100_e8m1.json SYMBOLIC)
+
 file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/fetchqueue_credit_overflow.json ${CMAKE_CURRENT_BINARY_DIR}/fetchqueue_credit_overflow.json SYMBOLIC)
 
 # Vset tests
@@ -68,3 +72,8 @@ sparta_named_test(Vector_test_vfirst Vector_test -l top info vfirst.out -c test_
 sparta_named_test(Vector_test_vmv4r  Vector_test -l top info vmv4r.out  -c test_cores/test_big_core.yaml --input-file vmv4r.json  --expected-num-uops 4)
 
 sparta_named_test(Vector_test_bug_fetchqueue_credit_overflow Vector_test -l top info fetchqueue_credit_overflow.out -c test_cores/test_big_core.yaml --input-file fetchqueue_credit_overflow.json --expected-num-uops 32)
+
+# Vector integer pass count tests, each pass handles up to 8 elements (valu_adder_num)
+sparta_named_test(Vector_test_vint_passes_partial  Vector_test -l top info vint_passes_partial.out  -c test_cores/test_big_core.yaml --input-file vsetivli_vaddvv_vl12_e8m1.json   --expected-num-uops 1 --expected-vint-passes 2)
+sparta_named_test(Vector_test_vint_passes_tail     Vector_test -l top info vint_passes_tail.out     -c test_cores/test_big_core.yaml --input-file vsetivli_vaddvv_vl136_e8m2.json  --expected-num-uops 2 --expected-vint-passes 17)
+sparta_named_test(Vector_test_vint_passes_widening Vector_test -l top info vint_passes_widening.out -c test_cores/test_big_core.yaml --input-file vsetivli_vwaddvv_vl100_e8m1.json --expected-num-uops 2 --expected-vint-passes 13)

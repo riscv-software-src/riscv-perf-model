@@ -121,6 +121,9 @@ namespace olympia
         sparta::Counter total_insts_executed_{getStatisticSet(), "total_insts_executed",
                                               "Total instructions executed",
                                               sparta::Counter::COUNT_NORMAL};
+        sparta::Counter total_vint_passes_{getStatisticSet(), "total_vint_passes",
+                                           "Total passes made by vector integer uops",
+                                           sparta::Counter::COUNT_NORMAL};
 
         void setupExecutePipe_();
         void executeInst_(const InstPtr &);

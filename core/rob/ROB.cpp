@@ -152,10 +152,10 @@ namespace olympia
 
                 // All instructions count as 1 uop
                 ++num_uops_retired_;
+                ++retired_this_cycle; // returning the credits 
                 if (ex_inst_ptr->getUOpID() == 0)
                 {
                     ++num_retired_;
-                    ++retired_this_cycle;
 
                     // Use the program ID to verify that the program order has been maintained.
                     sparta_assert(ex_inst.getProgramID() == expected_program_id_,

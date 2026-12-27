@@ -152,7 +152,7 @@ namespace olympia
 
                 // All instructions count as 1 uop
                 ++num_uops_retired_;
-                ++retired_this_cycle; // returning the credits 
+                ++retired_this_cycle; // return 1 credit back to dispatch for every uop
                 if (ex_inst_ptr->getUOpID() == 0)
                 {
                     ++num_retired_;

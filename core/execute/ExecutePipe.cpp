@@ -82,12 +82,27 @@ namespace olympia
                     // The number of non-tail elements in the uop is used to determine how many
                     // passes are needed
                     const VectorConfigPtr & vector_config = ex_inst->getVectorConfig();
-                    const uint32_t num_elems_per_uop =
+                    uint64_t num_elems_per_uop =
                         vector_config->getVLMAX() / vector_config->getLMUL();
-                    const uint32_t num_elems_remaining =
-                        vector_config->getVL() - (num_elems_per_uop * (ex_inst->getUOpID() - 1));
-                    const uint32_t vl = std::min(num_elems_per_uop, num_elems_remaining);
-                    const uint32_t num_passes = std::ceil(vl / valu_adder_num_);
+
+                    // Widening instructions are split into twice as many uops, so each uop only
+                    // covers half as many elements
+                    const auto uop_gen_type = ex_inst->getUopGenType();
+                    if (uop_gen_type == InstArchInfo::UopGenType::WIDENING
+                        || uop_gen_type == InstArchInfo::UopGenType::WIDENING_MIXED
+                        || uop_gen_type == InstArchInfo::UopGenType::REDUCTION_WIDE)
+                    {
+                        num_elems_per_uop /= 2;
+                    }
+
+                    // UOp IDs start at 0
+                    const uint64_t vl = vector_config->getVL();
+                    const uint64_t first_elem = num_elems_per_uop * ex_inst->getUOpID();
+                    const uint64_t num_elems_remaining = (vl > first_elem) ? (vl - first_elem) : 0;
+                    const uint64_t num_elems = std::min(num_elems_per_uop, num_elems_remaining);
+
+                    // Round up, a partial pass still takes a full pass
+                    const uint32_t num_passes = (num_elems + valu_adder_num_ - 1) / valu_adder_num_;
                     if (num_passes > 1)
                     {
                         // only care about cases with multiple passes
@@ -109,6 +124,7 @@ namespace olympia
                              << ex_inst << " beginning it's pass number: " << curr_num_pass_
                              << " of the total required passes needed: " << num_passes_needed_);
                 }
+                ++total_vint_passes_;
             }
         }
         collected_inst_.collectWithDuration(ex_inst, exe_time);

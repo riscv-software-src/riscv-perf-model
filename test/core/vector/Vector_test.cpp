@@ -1,5 +1,6 @@
 #include "sim/OlympiaSim.hpp"
 #include "decode/Decode.hpp"
+#include "execute/ExecutePipe.hpp"
 #include "rob/ROB.hpp"
 #include "vector/VectorUopGenerator.hpp"
 
@@ -89,11 +90,26 @@ class olympia::VectorUopGeneratorTester
     VectorUopGenerator* vuop_;
 };
 
+class olympia::ExecutePipeTester
+{
+  public:
+    ExecutePipeTester(olympia::ExecutePipe* exe_pipe) : exe_pipe_(exe_pipe) {}
+
+    void test_num_vint_passes(const uint64_t expected_num_vint_passes)
+    {
+        EXPECT_EQUAL(exe_pipe_->total_vint_passes_.get(), expected_num_vint_passes);
+    }
+
+  private:
+    olympia::ExecutePipe* exe_pipe_;
+};
+
 void runTests(int argc, char** argv)
 {
     DEFAULTS.auto_summary_default = "off";
     std::string input_file;
     uint32_t expected_num_uops;
+    uint32_t expected_vint_passes;
 
     sparta::app::CommandLineSimulator cls(USAGE, DEFAULTS);
     auto & app_opts = cls.getApplicationOptions();
@@ -104,7 +120,10 @@ void runTests(int argc, char** argv)
          "Provide a JSON file with instructions to run through Execute")
         ("expected-num-uops",
          sparta::app::named_value<uint32_t>("EXPECTED_NUM_UOPS", &expected_num_uops)->default_value(0),
-         "");
+         "")
+        ("expected-vint-passes",
+         sparta::app::named_value<uint32_t>("EXPECTED_VINT_PASSES", &expected_vint_passes)->default_value(0),
+         "Expected number of passes through the vint pipe, not checked if 0");
 
     int err_code = 0;
     if (!cls.parse(argc, argv, err_code))
@@ -129,6 +148,11 @@ void runTests(int argc, char** argv)
 
     auto* my_rob = root_node->getChild("cpu.core0.rob")->getResourceAs<olympia::ROB*>();
     olympia::ROBTester rob_tester{my_rob};
+
+    // The only pipe in test_big_core.yaml that runs vint
+    auto* my_vint_pipe =
+        root_node->getChild("cpu.core0.execute.exe10")->getResourceAs<olympia::ExecutePipe*>();
+    olympia::ExecutePipeTester vint_pipe_tester{my_vint_pipe};
 
     if (input_file.find("vsetivli_vaddvv_e8m4.json") != std::string::npos)
     {
@@ -256,6 +280,12 @@ void runTests(int argc, char** argv)
 
         // Test Vector Uop Generation
         vuop_tester.test_num_vuops_generated(expected_num_uops);
+
+        // Test Execute
+        if (expected_vint_passes > 0)
+        {
+            vint_pipe_tester.test_num_vint_passes(expected_vint_passes);
+        }
     }
 }
 

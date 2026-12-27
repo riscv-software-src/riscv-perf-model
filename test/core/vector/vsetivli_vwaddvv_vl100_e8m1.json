@@ -1,0 +1,16 @@
+[
+    {
+        "mnemonic": "vsetivli",
+        "rs1": 5,
+        "rd": 1,
+        "vtype": "0x0",
+        "vl": 100,
+        "vta": 0
+    },
+    {
+        "mnemonic": "vwadd.vv",
+        "vs1": 8,
+        "vs2": 16,
+        "vd": 24
+    }
+]

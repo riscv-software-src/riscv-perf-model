@@ -52,7 +52,7 @@ if("pegasus" IN_LIST EDM_BACKENDS)
 
     Fetchcontent_Declare(pegasus
         GIT_REPOSITORY https://github.com/sparcians/pegasus.git
-        GIT_TAG 70db0ef
+        GIT_TAG 44c31a4
         USES_TERMINAL_DOWNLOAD TRUE
         USES_TERMINAL_UPDATE TRUE
         SOURCE_DIR ${PEGASUS_SOURCE_DIR}

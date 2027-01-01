@@ -12,6 +12,31 @@
 
 namespace olympia::edm
 {
+    void fillEventInfo(InstructionInfo & info, const pegasus::cosim::Event & event)
+    {
+        const bool faulted = event.getExceptionType() != pegasus::ExcpType::INVALID;
+        info.setFaulted(faulted);
+
+        if (event.getInstType() == pegasus::InstType::INVALID)
+        {
+            return;
+        }
+
+        const auto opcode_size = event.getOpcodeSize();
+        info.setOpcodeSize(static_cast<uint32_t>(opcode_size));
+
+        // A change of flow is when the program has diverged from the normal flow of execution.
+        const bool is_branch = event.getInstType() == pegasus::InstType::BRANCH;
+        const bool is_taken = is_branch && !faulted && event.isChangeOfFlowEvent();
+        info.setBranch(is_branch);
+        info.setTaken(is_taken);
+
+        if (is_taken)
+        {
+            info.setAltNextPC(event.getPc() + opcode_size);
+        }
+    }
+
     PegasusAdapter::PegasusAdapter(const std::string & config_file, const std::string & filename)
 
     {
@@ -42,11 +67,12 @@ namespace olympia::edm
     {
         try
         {
-           cosim_->finish();
+            cosim_->finish();
         }
         catch (...)
         {
-            std::cerr << "There was an error ending the simmulation on the pegasus side" << std::endl;
+            std::cerr << "There was an error ending the simmulation on the pegasus side"
+                      << std::endl;
         }
     }
 
@@ -66,7 +92,7 @@ namespace olympia::edm
         InstructionInfo info(evt);
         if (const auto* event = evt.get())
         {
-            info.setFaulted(event->getExceptionType() != pegasus::ExcpType::INVALID);
+            fillEventInfo(info, *event);
         }
         // Only track events in pending_events_ when olympia will materialize an
         // InstPtr for them. An undecodable event (opcode_ == 0, which pegasus
@@ -92,7 +118,7 @@ namespace olympia::edm
         InstructionInfo info(evt);
         if (const auto* event = evt.get())
         {
-            info.setFaulted(event->getExceptionType() != pegasus::ExcpType::INVALID);
+            fillEventInfo(info, *event);
         }
         info.setWrongPath(true);
         // See step(): skip pending_events_ bookkeeping for undecodable fetches.

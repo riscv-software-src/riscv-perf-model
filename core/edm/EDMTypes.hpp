@@ -51,13 +51,6 @@ namespace olympia::edm
             next_pc_ = event->getNextPc();
             dasm_ = event->getDisassemblyStr();
             opcode_ = event->getOpcode();
-            is_branch_ = event->isChangeOfFlowEvent();
-
-            if (is_branch_)
-            {
-                alt_next_pc_ = evt->getAltNextPc();
-            }
-
             is_load_ = !evt->getMemoryReads().empty();
             is_store_ = !evt->getMemoryWrites().empty();
             ends_simulation_ = evt->isLastEvent();

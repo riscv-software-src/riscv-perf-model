@@ -109,7 +109,7 @@ namespace olympia
     void Decode::receiveUopQueueCredits_(const uint32_t & credits)
     {
         uop_queue_credits_ += credits;
-        if (fetch_queue_.size() > 0)
+        if ((fetch_queue_.size() + getNumVecUopsRemaining()) > 0)
         {
             ev_decode_insts_event_.schedule(sparta::Clock::Cycle(0));
         }
@@ -164,6 +164,7 @@ namespace olympia
             vset_blocking_stall_latency_ += (vset_block_end - vset_block_start_);
             // schedule decode, because we've been stalled on vset
             waiting_on_vset_ = false;
+            blocking_vset_inst_ = nullptr;
             ev_decode_insts_event_.schedule(sparta::Clock::Cycle(0));
         }
     }
@@ -174,6 +175,15 @@ namespace olympia
         ILOG("Got a flush call for " << criteria);
         fetch_queue_credits_outp_.send(fetch_queue_.size());
         fetch_queue_.clear();
+
+        // If the vset we are blocked on was flushed, it will never execute and
+        // send its config back, so stop waiting for it
+        if (waiting_on_vset_ && criteria.includedInFlush(blocking_vset_inst_))
+        {
+            vset_blocking_stall_latency_ += (getClock()->currentCycle() - vset_block_start_);
+            waiting_on_vset_ = false;
+            blocking_vset_inst_ = nullptr;
+        }
 
         // Reset the vector uop generator
         vec_uop_gen_->handleFlush(criteria);
@@ -204,6 +214,9 @@ namespace olympia
         InstGroupPtr insts = sparta::allocate_sparta_shared_pointer<InstGroup>(instgroup_allocator);
         // if we have a waiting on vset followed by more instructions, we decode
         // vset and stall anything else
+
+        uint32_t num_fetch_entries_consumed = 0;
+        
         while ((insts->size() < num_to_decode) && !waiting_on_vset_)
         {
             if (vec_uop_gen_->getNumUopsRemaining() > 0)
@@ -239,6 +252,7 @@ namespace olympia
                     vset_block_start_ = getClock()->currentCycle();
                     // block for vsetvl or vsetvli when rs1 of vsetvli is NOT 0
                     waiting_on_vset_ = true;
+                    blocking_vset_inst_ = inst;
                     // need to indicate we want a signal sent back at execute
                     inst->setBlockingVSET(true);
                     ILOG("Decode stalled, Waiting on vset that has register dependency: " << inst)
@@ -280,6 +294,7 @@ namespace olympia
 
                 // Remove from Fetch Queue
                 fetch_queue_.pop();
+                ++num_fetch_entries_consumed;
             }
             else
             {
@@ -325,7 +340,10 @@ namespace olympia
         uop_queue_credits_ -= insts->size();
 
         // Send credits back to Fetch to get more instructions
-        fetch_queue_credits_outp_.send(insts->size());
+        if (num_fetch_entries_consumed > 0)
+        {
+            fetch_queue_credits_outp_.send(num_fetch_entries_consumed);
+        }
 
         // If we still have credits to send instructions as well as
         // instructions in the queue, schedule another decode session

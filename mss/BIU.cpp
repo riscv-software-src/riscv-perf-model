@@ -117,7 +117,7 @@ namespace olympia_mss
     // Append BIU request queue
     void BIU::appendReqQueue_(const olympia::MemoryAccessInfoPtr& memory_access_info_ptr)
     {
-        sparta_assert(biu_req_queue_.size() <= biu_req_queue_size_ ,"BIU request queue overflows!");
+        sparta_assert(biu_req_queue_.size() < biu_req_queue_size_ ,"BIU request queue overflows!");
 
         // Push new requests from back
         biu_req_queue_.emplace_back(memory_access_info_ptr);

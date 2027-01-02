@@ -4,12 +4,13 @@
 
 #include "mavis/OpcodeInfo.h"
 
-#include "InstArchInfo.hpp"
-#include "CoreTypes.hpp"
-#include "MiscUtils.hpp"
+#include "inst/InstArchInfo.hpp"
+#include "utils/CoreTypes.hpp"
+#include "utils/MiscUtils.hpp"
 
-#include <map>
-#include <functional>
+#include <limits>
+#include <ostream>
+#include <utility>
 
 #include <boost/container/small_vector.hpp>
 

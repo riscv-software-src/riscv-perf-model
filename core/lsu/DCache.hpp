@@ -5,13 +5,10 @@
 #include "sparta/ports/SignalPort.hpp"
 #include "sparta/resources/Pipeline.hpp"
 #include "sparta/simulation/ParameterSet.hpp"
-#include "sparta/simulation/Unit.hpp"
 #include "sparta/utils/LogUtils.hpp"
-#include "CacheFuncModel.hpp"
-#include "Inst.hpp"
-#include "cache/TreePLRUReplacement.hpp"
-#include "MemoryAccessInfo.hpp"
-#include "MSHREntryInfo.hpp"
+#include "memory/CacheFuncModel.hpp"
+#include "memory/MemoryAccessInfo.hpp"
+#include "memory/MSHREntryInfo.hpp"
 
 namespace olympia
 {
@@ -62,6 +59,8 @@ namespace olympia
         void setupL1Cache_(const CacheParameterSet* p);
 
         uint64_t getBlockAddr(const MemoryAccessInfoPtr & mem_access_info_ptr) const;
+
+        bool blockHasMSHR_(uint64_t block_addr) const;
 
         using MSHREntryInfoPtr = sparta::SpartaSharedPointer<MSHREntryInfo>;
         using MSHREntryIterator = sparta::Buffer<MSHREntryInfoPtr>::const_iterator;
@@ -173,6 +172,26 @@ namespace olympia
         sparta::Counter dl1_cache_misses_{getStatisticSet(), "dl1_cache_misses",
                                           "Number of DL1 cache misses",
                                           sparta::Counter::COUNT_NORMAL};
+
+        sparta::Counter dl1_store_tag_misses_{getStatisticSet(), "dl1_store_tag_misses",
+                                             "Number of DL1 tag-lookup misses that are stores",
+                                             sparta::Counter::COUNT_NORMAL};
+
+        sparta::Counter dl1_mshr_reaccess_misses_{getStatisticSet(), "dl1_mshr_reaccess_misses",
+                                                 "Number of DL1 misses from requests that already own an MSHR entry (replays)",
+                                                  sparta::Counter::COUNT_NORMAL};
+
+        sparta::Counter dl1_mshr_allocations_{getStatisticSet(), "dl1_mshr_allocations",
+                                             "Number of new MSHR entries allocated",
+                                             sparta::Counter::COUNT_NORMAL};
+
+        sparta::Counter dl1_mshr_full_rejects_{getStatisticSet(), "dl1_mshr_full_rejects",
+                                             "Number of DL1 misses turned away because the MSHR file is full",
+                                             sparta::Counter::COUNT_NORMAL};
+
+        sparta::Counter dl1_mshr_would_merge_{getStatisticSet(), "dl1_mshr_would_merge",
+                                             "New MSHR allocations to a cache line that already has an MSHR entry",
+                                             sparta::Counter::COUNT_NORMAL};
 
         sparta::StatisticDef dl1_hit_miss_ratio_{getStatisticSet(), "dl1_hit_miss_ratio",
                                                  "DL1 HIT/MISS Ratio", getStatisticSet(),

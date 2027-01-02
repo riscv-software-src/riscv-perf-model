@@ -2,9 +2,9 @@
 //! \file Decode.hpp
 #pragma once
 
-#include "CoreTypes.hpp"
-#include "FlushManager.hpp"
-#include "InstGroup.hpp"
+#include "utils/CoreTypes.hpp"
+#include "cpu/FlushManager.hpp"
+#include "inst/InstGroup.hpp"
 #include "decode/MavisUnit.hpp"
 
 #include "fsl_api/FieldExtractor.h"
@@ -335,6 +335,9 @@ namespace olympia
         VectorConfigPtr vector_config_;
 
         bool waiting_on_vset_;
+
+        // The vset{i}vl{i} that decode is currently blocked on, if any
+        InstPtr blocking_vset_inst_ = nullptr;
 
         // Helper method to get the current vector config
         void updateVectorConfig_(const InstPtr &);

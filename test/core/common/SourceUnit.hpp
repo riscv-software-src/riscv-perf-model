@@ -1,9 +1,9 @@
 
 #pragma once
 
-#include "core/InstGenerator.hpp"
+#include "core/inst/InstGenerator.hpp"
 #include "core/decode/MavisUnit.hpp"
-#include "core/InstGroup.hpp"
+#include "core/inst/InstGroup.hpp"
 
 #include "mavis/ExtractorDirectInfo.h"
 
@@ -49,7 +49,7 @@ namespace core_test
                 registerConsumerHandler(CREATE_SPARTA_HANDLER_WITH_DATA(SourceUnit, inCredits<0>, uint32_t));
 
             if(params->input_file != "") {
-                inst_generator_ = olympia::InstGenerator::createGenerator(mavis_facade_, params->input_file, false);
+                inst_generator_ = olympia::InstGenerator::createGenerator(info_logger_, mavis_facade_, params->input_file, false);
             }
         }
 

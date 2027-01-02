@@ -1,8 +1,8 @@
 #pragma once
 
 #include "sparta/utils/LogUtils.hpp"
-#include "core/MemoryAccessInfo.hpp"
-#include "core/InstGenerator.hpp"
+#include "core/memory/MemoryAccessInfo.hpp"
+#include "core/inst/InstGenerator.hpp"
 #include "sparta/utils/LogUtils.hpp"
 
 namespace dcache_test
@@ -37,7 +37,7 @@ namespace dcache_test
             if (params->input_file != "")
             {
                 inst_generator_ = olympia::InstGenerator::createGenerator(
-                    mavis_facade_, params->input_file, false);
+                    info_logger_, mavis_facade_, params->input_file, false);
             }
 
             sparta::StartupEvent(n, CREATE_SPARTA_HANDLER(SourceUnit, sendInitialInst_));

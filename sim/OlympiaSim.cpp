@@ -8,8 +8,8 @@
 #include "sparta/simulation/TreeNode.hpp"
 #include "sparta/utils/StringUtils.hpp"
 
-#include "CPUFactory.hpp"
-#include "SimulationConfiguration.hpp"
+#include "cpu/CPUFactory.hpp"
+#include "sim_engine/SimulationConfiguration.hpp"
 
 #include "OlympiaAllocators.hpp"
 
@@ -72,7 +72,7 @@ void OlympiaSim::buildTree_()
     cpu_factory->buildTree(getRoot());
 
     // Set the workload in the simulation configuration
-    auto extension = sparta::notNull(cpu_tn->getExtension("simulation_configuration"));
+    auto extension = sparta::notNull(cpu_tn->createExtension("simulation_configuration"));
     auto workload  = extension->getParameters()->getParameter("workload");
     workload->setValueFromString(workload_);
 

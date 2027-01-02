@@ -1,0 +1,8 @@
+[
+    { "mnemonic": "add",    "rs1": 1, "rs2": 2, "rd": 3 },
+    { "mnemonic": "csrrw",  "rs1": 1, "rd": 4, "csr": 9 },
+    { "mnemonic": "lw",     "rs1": 10, "rs2": 3, "rd": 20, "vaddr": "0xdeadbeef" },
+    { "mnemonic": "vsetvl", "rs1": 20, "rd": 13, "vtype": "0x10", "vl": 32, "vta": 1 },
+    { "mnemonic": "add",    "rs1": 13, "rs2": 2, "rd": 5 },
+    { "mnemonic": "add",    "rs1": 5, "rs2": 2, "rd": 6 }
+]
